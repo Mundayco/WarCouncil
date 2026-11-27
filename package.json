@@ -1,0 +1,18 @@
+{
+  "name": "warcouncil",
+  "productName": "WarCouncil",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gestionale dei roster raid per WoW Forever",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
+  }
+}
