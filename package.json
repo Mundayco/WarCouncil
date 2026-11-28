@@ -7,7 +7,7 @@
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main.cjs && node --check src/preload.cjs"
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/roster.js"
   },
   "engines": {
     "node": ">=22"

@@ -3,14 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>WarCouncil</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="roster.js" defer></script>
 </head>
 <body>
   <main>
-    <h1>WarCouncil</h1>
-    <p>Gestione roster raid · WoW Forever</p>
+    <header><h1>WarCouncil</h1><p>Gestione roster raid · WoW Forever</p></header>
+    <section aria-labelledby="members-title">
+      <h2 id="members-title">Membri della gilda</h2>
+      <form id="member-form">
+        <label>Nome personaggio <input name="character" required maxlength="60"></label>
+        <button type="submit">Aggiungi membro</button>
+      </form>
+      <p id="member-error" role="alert"></p>
+      <div id="members"></div>
+    </section>
+    <section aria-labelledby="raid-title">
+      <h2 id="raid-title">Disponibilità per il raid</h2>
+      <div class="fields">
+        <label>Data del raid <input id="date" type="date" required></label>
+        <label>Posti disponibili <input id="capacity" type="number" min="1" max="100" required></label>
+      </div>
+      <p>Segna chi sarà presente. Un numero di priorità più alto dà precedenza.</p>
+      <div id="availability"></div>
+      <button id="generate" type="button">Proponi roster</button>
+    </section>
+    <section aria-labelledby="roster-title">
+      <h2 id="roster-title">Roster</h2>
+      <p id="status" role="status"></p>
+      <div id="roster"></div>
+      <button id="confirm" type="button">Conferma roster</button>
+      <button id="reopen" type="button" hidden>Riapri roster</button>
+    </section>
   </main>
 </body>
 </html>

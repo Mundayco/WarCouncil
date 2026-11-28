@@ -9,7 +9,7 @@ WarCouncil è un gestionale desktop per organizzare i roster dei raid di WoW For
 3. Genera una proposta di roster selezionando tra i membri disponibili secondo le priorità stabilite dalla gilda.
 4. Rivedi la proposta, modifica manualmente i partecipanti e conferma il roster.
 
-Questa prima versione apre la finestra dell'app. La gestione dei membri, delle disponibilità e dei roster è prevista per le prossime fasi.
+I dati vengono salvati sul computer. Puoi preparare un roster per ogni data. La proposta ordina i presenti per priorità decrescente e, a parità, per nome. Puoi togliere o aggiungere membri disponibili prima della conferma, entro il numero di posti impostato.
 
 ## Avvio locale
 
