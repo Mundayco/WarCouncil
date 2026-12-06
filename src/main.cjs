@@ -1,11 +1,14 @@
 const path = require('node:path');
-const { app, BrowserWindow, session } = require('electron');
+const { app, BrowserWindow, Menu, session } = require('electron');
 
 function createWindow() {
   const window = new BrowserWindow({
-    width: 960,
-    height: 640,
-    backgroundColor: '#17191d',
+    width: 1500,
+    height: 900,
+    minWidth: 980,
+    minHeight: 650,
+    backgroundColor: '#0c1118',
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -14,23 +17,24 @@ function createWindow() {
     },
   });
 
+  window.setMenuBarVisibility(false);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', (event) => event.preventDefault());
+  window.webContents.on('will-navigate', event => event.preventDefault());
   return window.loadFile(path.join(__dirname, 'index.html'));
 }
 
 function openWindow() {
-  createWindow().catch((error) => {
+  createWindow().catch(error => {
     console.error('Impossibile aprire WarCouncil:', error);
     app.exit(1);
   });
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   openWindow();
-
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) openWindow();
   });

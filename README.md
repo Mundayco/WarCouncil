@@ -1,6 +1,14 @@
-# WarCouncil
+# WarCouncil v0.3.0
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
+
+## Interfaccia Raid Leader
+
+La versione 0.3.0 introduce un nuovo layout dark fantasy con barra laterale, configurazione del raid, pannelli distinti per Tank/Healer/DPS, ricerca e filtro dei membri, schede Disponibilità e Punteggi, storico dei raid. Il menu predefinito di Electron è disabilitato.
+
+Per creare il roster: apri **Gestione raid**, scegli data e formato, entra nella scheda **Disponibilità**, spunta i personaggi presenti e seleziona **Genera roster**. Dal pannello **Roster raid** puoi spostare manualmente i giocatori tra selezionati e riserve, senza superare i posti del loro ruolo. Conferma il gruppo solo quando la composizione è completa. A raid terminato registra le presenze nella sezione dedicata e concludi la serata per aggiornare i punteggi.
+
+Le schermate **Membri gilda** (ricerca e modifica del roster) e **Storico** sono accessibili dalla sidebar.
 
 ## Funzionamento
 
