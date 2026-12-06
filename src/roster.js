@@ -1,44 +1,83 @@
+'use strict';
+const engine = window.WarCouncilSelection;
 const storageKey = 'warcouncil-rosters-v1';
-const state = JSON.parse(localStorage.getItem(storageKey) || '{"members":[],"raids":{}}');
+let stored;
+try { stored = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { stored = {}; }
+const state = {
+  members: Array.isArray(stored.members) ? stored.members.map(member => ({
+    name: String(member.name),
+    role: engine.ROLES.includes(member.role) ? member.role : 'DPS',
+    fixed: !!member.fixed && (member.role === 'TANK' || member.role === 'HEALER'),
+    priority: Number.isInteger(Number(member.priority)) ? Math.max(0, Math.min(999, Number(member.priority))) : 0,
+  })) : [],
+  raids: stored.raids && typeof stored.raids === 'object' ? stored.raids : {},
+};
 
-const memberForm = document.querySelector('#member-form');
-const memberError = document.querySelector('#member-error');
-const members = document.querySelector('#members');
-const date = document.querySelector('#date');
-const capacity = document.querySelector('#capacity');
-const availability = document.querySelector('#availability');
-const roster = document.querySelector('#roster');
-const status = document.querySelector('#status');
-const generate = document.querySelector('#generate');
-const confirm = document.querySelector('#confirm');
-const reopen = document.querySelector('#reopen');
+const $ = selector => document.querySelector(selector);
+const memberForm = $('#member-form');
+const memberError = $('#member-error');
+const members = $('#members');
+const date = $('#date');
+const size = $('#size');
+const compositionSummary = $('#composition-summary');
+const compositionEditor = $('#composition-editor');
+const targets = { TANK: $('#target-tank'), HEALER: $('#target-healer'), DPS: $('#target-dps') };
+const availability = $('#availability');
+const roster = $('#roster');
+const status = $('#status');
+const roleCounts = $('#role-counts');
+const generate = $('#generate');
+const confirm = $('#confirm');
+const reopen = $('#reopen');
+const complete = $('#complete');
+const attendanceHelp = $('#attendance-help');
 
 const now = new Date();
 const localNow = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
 date.value = localNow.toISOString().slice(0, 10);
 
 function currentRaid() {
-  return state.raids[date.value] ??= { capacity: 25, available: [], selected: [], proposed: false, confirmed: false };
+  if (!state.raids[date.value]) {
+    state.raids[date.value] = { size: 20, composition: null, available: [], selected: [], proposed: false, confirmed: false, completed: false, attended: [] };
+  }
+  const raid = state.raids[date.value];
+  // Compatibilità con i roster creati prima dell'introduzione dei ruoli.
+  if (![10, 20, 40].includes(raid.size)) raid.size = [10, 20, 40].includes(raid.capacity) ? raid.capacity : 20;
+  if (!Array.isArray(raid.available)) raid.available = [];
+  if (!Array.isArray(raid.selected)) raid.selected = [];
+  if (!Array.isArray(raid.attended)) raid.attended = [...raid.selected];
+  if (!raid.composition && raid.size === 40) raid.composition = { TANK: null, HEALER: null, DPS: null };
+  return raid;
 }
 
-function save() {
-  localStorage.setItem(storageKey, JSON.stringify(state));
-}
+function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
 
-function memberCheckbox(member, checked, disabled, onChange) {
+function labelForRole(role) { return ({ TANK: 'Tank', HEALER: 'Healer', DPS: 'DPS' })[role]; }
+
+function inputCheckbox(name, checked, disabled, onChange, description) {
   const label = document.createElement('label');
   label.className = 'choice';
   const input = document.createElement('input');
   input.type = 'checkbox';
   input.checked = checked;
   input.disabled = disabled;
-  input.addEventListener('change', () => {
-    onChange(input.checked);
-    save();
-    renderRaid();
-  });
-  label.append(input, document.createTextNode(member.name));
+  input.addEventListener('change', () => { onChange(input.checked); save(); renderRaid(); });
+  label.append(input, document.createTextNode(name + (description ? ' · ' + description : '')));
   return label;
+}
+
+function selectInput(items, selected, onChange, ariaLabel) {
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', ariaLabel);
+  for (const [value, text] of items) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    opt.selected = value === selected;
+    select.append(opt);
+  }
+  select.addEventListener('change', () => { onChange(select.value); save(); renderMembers(); renderRaid(); });
+  return select;
 }
 
 function renderMembers() {
@@ -46,10 +85,23 @@ function renderMembers() {
   for (const member of state.members) {
     const row = document.createElement('div');
     row.className = 'member';
-    const name = document.createElement('span');
+    const name = document.createElement('strong');
     name.textContent = member.name;
-    const label = document.createElement('label');
-    label.textContent = 'Priorità ';
+    const role = selectInput(engine.ROLES.map(value => [value, labelForRole(value)]), member.role, value => {
+      member.role = value;
+      if (value === 'DPS') member.fixed = false;
+      invalidateDrafts();
+    }, 'Ruolo di ' + member.name);
+    const fixedLabel = document.createElement('label');
+    fixedLabel.className = 'inline-label';
+    const fixed = document.createElement('input');
+    fixed.type = 'checkbox';
+    fixed.checked = member.fixed;
+    fixed.disabled = member.role === 'DPS';
+    fixed.addEventListener('change', () => { member.fixed = fixed.checked; save(); renderRaid(); });
+    fixedLabel.append(fixed, document.createTextNode(' Titolare fisso'));
+    const priorityLabel = document.createElement('label');
+    priorityLabel.textContent = member.role === 'DPS' ? 'Punti ' : 'Precedenza ';
     const priority = document.createElement('input');
     priority.type = 'number';
     priority.min = '0';
@@ -58,76 +110,104 @@ function renderMembers() {
     priority.value = member.priority;
     priority.setAttribute('aria-label', 'Priorità di ' + member.name);
     priority.addEventListener('change', () => {
-      if (priority.checkValidity()) {
-        member.priority = priority.valueAsNumber;
-        save();
-      } else {
-        priority.reportValidity();
-        priority.value = member.priority;
-      }
+      if (priority.checkValidity()) { member.priority = priority.valueAsNumber; save(); }
+      else { priority.reportValidity(); priority.value = member.priority; }
     });
-    label.append(priority);
-    row.append(name, label);
+    priorityLabel.append(priority);
+    row.append(name, role, fixedLabel, priorityLabel);
     members.append(row);
+  }
+}
+
+function invalidateDrafts() {
+  for (const raid of Object.values(state.raids)) {
+    if (raid.proposed && !raid.confirmed && !raid.completed) {
+      raid.proposed = false;
+      raid.selected = [];
+    }
   }
 }
 
 function renderRaid() {
   availability.replaceChildren();
   roster.replaceChildren();
-  const hasDate = date.value !== '';
-  capacity.disabled = !hasDate;
-  generate.disabled = true;
-  confirm.disabled = true;
-  confirm.hidden = false;
-  reopen.hidden = true;
-  if (!hasDate) {
-    status.textContent = 'Scegli la data del raid.';
+  if (!date.value) {
+    status.textContent = 'Scegli una data per il raid.';
+    generate.disabled = true;
     return;
   }
-
   const raid = currentRaid();
-  capacity.value = raid.capacity;
-  capacity.disabled = raid.confirmed;
-  generate.disabled = raid.confirmed || raid.available.length === 0;
-  confirm.hidden = raid.confirmed;
-  confirm.disabled = !raid.proposed || raid.selected.length === 0;
-  reopen.hidden = !raid.confirmed;
+  size.value = String(raid.size);
+  size.disabled = raid.confirmed || raid.completed;
+  const composition = engine.compositionFor(raid);
+  const valid = engine.validComposition(raid);
+  compositionEditor.hidden = raid.size !== 40;
+  for (const role of engine.ROLES) {
+    targets[role].value = raid.size === 40 ? (raid.composition?.[role] ?? '') : composition[role];
+    targets[role].disabled = raid.confirmed || raid.completed;
+  }
+  compositionSummary.textContent = valid
+    ? `Composizione: ${composition.TANK} Tank · ${composition.HEALER} Healer · ${composition.DPS} DPS`
+    : 'Raid da 40: configura Tank, Healer e DPS, per un totale di 40 posti.';
+  generate.disabled = raid.confirmed || raid.completed || !valid || raid.available.length === 0;
+  confirm.hidden = raid.confirmed || raid.completed;
+  reopen.hidden = !raid.confirmed || raid.completed;
+  complete.hidden = !raid.confirmed || raid.completed;
+  attendanceHelp.hidden = !raid.confirmed || raid.completed;
 
-  const available = new Set(raid.available);
-  const selected = new Set(raid.selected);
-  if (state.members.length === 0) availability.textContent = 'Aggiungi un membro per registrare la sua disponibilità.';
-
+  const availableSet = new Set(raid.available);
+  const selectedSet = new Set(raid.selected);
+  const selectedCounts = engine.countByRole(raid.selected, state.members);
+  const availableCounts = engine.countByRole(raid.available, state.members);
+  const noMembers = state.members.length === 0;
+  if (noMembers) availability.textContent = 'Aggiungi almeno un membro per registrare le disponibilità.';
   for (const member of state.members) {
-    availability.append(memberCheckbox(member, available.has(member.name), raid.confirmed, (checked) => {
-      if (checked) {
-        raid.available.push(member.name);
-      } else {
+    availability.append(inputCheckbox(member.name, availableSet.has(member.name), raid.confirmed || raid.completed, checked => {
+      if (checked && !raid.available.includes(member.name)) raid.available.push(member.name);
+      if (!checked) {
         raid.available = raid.available.filter(name => name !== member.name);
         raid.selected = raid.selected.filter(name => name !== member.name);
       }
-    }));
+      raid.proposed = false;
+      raid.selected = [];
+    }, labelForRole(member.role)));
   }
 
   if (!raid.proposed) {
-    status.textContent = 'Segna i presenti e genera una proposta.';
+    status.textContent = 'Segna i disponibili e genera una proposta.';
+    roleCounts.textContent = valid ? engine.ROLES.map(role => `${labelForRole(role)} disponibili: ${availableCounts[role]}/${composition[role]}`).join(' · ') : '';
+    confirm.disabled = true;
     return;
   }
-
-  const count = raid.selected.length + ' / ' + raid.capacity + ' posti';
-  status.textContent = raid.confirmed ? 'Roster confermato · ' + count : 'Bozza · ' + count;
-  for (const member of state.members.filter(member => available.has(member.name))) {
-    const included = selected.has(member.name);
-    if (raid.confirmed && !included) continue;
-    roster.append(memberCheckbox(member, included, raid.confirmed || (!included && selected.size >= raid.capacity), (checked) => {
-      raid.selected = checked
-        ? [...raid.selected, member.name]
-        : raid.selected.filter(name => name !== member.name);
-    }));
+  status.textContent = raid.completed ? 'Raid concluso · ' + raid.selected.length + ' partecipanti previsti'
+    : raid.confirmed ? 'Roster confermato · ' + raid.selected.length + '/' + raid.size + ' posti'
+      : 'Bozza · ' + raid.selected.length + '/' + raid.size + ' posti';
+  roleCounts.textContent = engine.ROLES.map(role => `${labelForRole(role)}: ${selectedCounts[role]}/${composition[role]}`).join(' · ');
+  if (!raid.confirmed) {
+    confirm.disabled = !engine.validRoster(state.members, raid);
+    if (!engine.validRoster(state.members, raid)) status.textContent += ' · composizione incompleta';
+    for (const member of state.members.filter(member => availableSet.has(member.name))) {
+      const included = selectedSet.has(member.name);
+      const full = selectedCounts[member.role] >= composition[member.role];
+      roster.append(inputCheckbox(member.name, included, !included && full, checked => {
+        raid.selected = checked ? [...raid.selected, member.name] : raid.selected.filter(name => name !== member.name);
+      }, labelForRole(member.role) + (member.fixed && member.role !== 'DPS' ? ' · titolare' : '')));
+    }
+  } else {
+    const attendedSet = new Set(raid.attended);
+    const heading = document.createElement('h3');
+    heading.textContent = raid.completed ? 'Partecipanti registrati' : 'Presenze effettive';
+    roster.append(heading);
+    for (const member of state.members.filter(member => availableSet.has(member.name))) {
+      if (raid.completed && !attendedSet.has(member.name)) continue;
+      roster.append(inputCheckbox(member.name, attendedSet.has(member.name), raid.completed, checked => {
+        raid.attended = checked ? [...raid.attended, member.name] : raid.attended.filter(name => name !== member.name);
+      }, labelForRole(member.role)));
+    }
   }
 }
 
-memberForm.addEventListener('submit', (event) => {
+memberForm.addEventListener('submit', event => {
   event.preventDefault();
   const field = memberForm.elements.character;
   const name = field.value.trim();
@@ -136,8 +216,9 @@ memberForm.addEventListener('submit', (event) => {
     field.focus();
     return;
   }
+  const role = memberForm.elements.role.value;
+  state.members.push({ name, role, fixed: role !== 'DPS' && memberForm.elements.fixed.checked, priority: 0 });
   memberError.textContent = '';
-  state.members.push({ name, priority: 0 });
   save();
   memberForm.reset();
   renderMembers();
@@ -146,39 +227,60 @@ memberForm.addEventListener('submit', (event) => {
 });
 
 date.addEventListener('change', renderRaid);
-capacity.addEventListener('change', () => {
+size.addEventListener('change', () => {
   const raid = currentRaid();
-  if (!capacity.checkValidity() || capacity.valueAsNumber < raid.selected.length) {
-    status.textContent = 'Inserisci da 1 a 100 posti e rimuovi prima eventuali partecipanti in eccesso.';
-    capacity.value = raid.capacity;
-    return;
-  }
-  raid.capacity = capacity.valueAsNumber;
+  if (raid.confirmed || raid.completed) return;
+  raid.size = Number(size.value);
+  raid.composition = raid.size === 40 ? { TANK: null, HEALER: null, DPS: null } : null;
+  raid.selected = [];
+  raid.proposed = false;
   save();
   renderRaid();
 });
+for (const role of engine.ROLES) {
+  targets[role].addEventListener('change', () => {
+    const raid = currentRaid();
+    if (raid.size !== 40 || raid.confirmed || raid.completed) return;
+    const input = targets[role];
+    raid.composition[role] = input.value === '' ? null : Number(input.value);
+    raid.proposed = false;
+    raid.selected = [];
+    save();
+    renderRaid();
+  });
+}
 
 generate.addEventListener('click', () => {
   const raid = currentRaid();
-  raid.selected = state.members
-    .filter(member => raid.available.includes(member.name))
-    .sort((first, second) => second.priority - first.priority || first.name.localeCompare(second.name, 'it'))
-    .slice(0, raid.capacity)
-    .map(member => member.name);
+  if (!engine.validComposition(raid) || raid.confirmed || raid.completed) return;
+  raid.selected = engine.propose(state.members, raid, state.raids).selected;
   raid.proposed = true;
   save();
   renderRaid();
 });
-
 confirm.addEventListener('click', () => {
-  currentRaid().confirmed = true;
+  const raid = currentRaid();
+  if (!raid.proposed || !engine.validRoster(state.members, raid) || raid.completed) return;
+  raid.confirmed = true;
+  raid.attended = [...raid.selected];
   save();
   renderRaid();
 });
-
 reopen.addEventListener('click', () => {
-  currentRaid().confirmed = false;
+  const raid = currentRaid();
+  if (raid.completed) return;
+  raid.confirmed = false;
+  raid.attended = [];
   save();
+  renderRaid();
+});
+complete.addEventListener('click', () => {
+  const raid = currentRaid();
+  if (!raid.confirmed || raid.completed) return;
+  raid.scoreChanges = engine.scoreCompletedRaid(state.members, raid);
+  raid.completed = true;
+  save();
+  renderMembers();
   renderRaid();
 });
 

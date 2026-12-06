@@ -1,31 +1,52 @@
 # WarCouncil
 
-WarCouncil è un gestionale desktop per organizzare i roster dei raid di WoW Forever.
+Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
-## Flusso previsto
+## Funzionamento
 
-1. Mantieni un elenco dei membri della gilda.
-2. Registra la sera prima chi è disponibile per il raid.
-3. Genera una proposta di roster selezionando tra i membri disponibili secondo le priorità stabilite dalla gilda.
-4. Rivedi la proposta, modifica manualmente i partecipanti e conferma il roster.
+1. Registra ogni personaggio e assegnagli un ruolo: **Tank**, **Healer** o **DPS**. Le classi non incidono sulla selezione.
+2. Indica quali Tank e Healer sono **titolari fissi**. Fra i titolari, il campo *Precedenza* stabilisce chi entra se i posti sono inferiori al numero dei titolari; le riserve entrano soltanto quando mancano titolari disponibili.
+3. Il giorno prima del raid, scegli la data, il formato (10/20/40) e marca i personaggi disponibili.
+4. Fai generare il roster. I DPS vengono selezionati per punteggio decrescente; a parità, precede chi ha meno partecipazioni effettive registrate e poi l'ordine alfabetico.
+5. Modifica manualmente i partecipanti disponibili prima di confermare. Non puoi confermare un roster incompleto o che non rispetta la composizione richiesta.
+6. Dopo il raid, spunta chi ha **effettivamente partecipato**, comprese eventuali riserve. Concludi il raid per applicare la rotazione ai DPS una sola volta.
 
-I dati vengono salvati sul computer. Puoi preparare un roster per ogni data. La proposta ordina i presenti per priorità decrescente e, a parità, per nome. Puoi togliere o aggiungere membri disponibili prima della conferma, entro il numero di posti impostato.
+## Composizione dei raid
 
-## Avvio locale
+| Formato | Tank | Healer | DPS |
+| --- | ---: | ---: | ---: |
+| 10 | 2 | 2 | 6 |
+| 20 | 2 | 4 | 14 |
+| 40 | Configurabile | Configurabile | Configurabile |
 
-Con Node.js 22 o successivo e npm, esegui dalla cartella del progetto:
+Il raid da 40 richiede una composizione esplicita, perché non è stata ancora concordata. La somma dei ruoli deve essere 40.
+
+## Punteggi dei DPS
+
+- DPS disponibile ma lasciato fuori dal roster proposto e confermato: **+1 punto** alla conclusione del raid.
+- DPS che ha effettivamente partecipato: **−1 punto**.
+- DPS non disponibile o confermato ma non presente: nessuna variazione automatica.
+- Punteggi mantenuti nell'intervallo **0–999**; valori iniziali pari a 0 e modificabili dagli Officer.
+- Tank e Healer fissi **non** partecipano alla rotazione a punti.
+
+Le preferenze e i roster sono salvati in `localStorage` sul computer. Non esiste ancora sincronizzazione, backup automatico o importazione da Discord.
+
+## Requisiti e avvio
+
+Node.js 22+ e npm:
 
 ```sh
-npm ci
+npm install
 npm start
 ```
 
-Esegui `npm run check` per controllare la sintassi del processo principale e del preload.
+Test e sintassi:
 
-## Struttura
+```sh
+npm test
+npm run check
+```
 
-- `src/main.cjs` crea la finestra e carica l’interfaccia locale.
-- `src/preload.cjs` è il punto di estensione per eventuali API esposte all’interfaccia tramite `contextBridge`.
-- `src/index.html` e `src/styles.css` definiscono la schermata iniziale.
+## Note di migrazione
 
-La finestra usa `contextIsolation: true`, `nodeIntegration: false` e `sandbox: true`. La schermata carica solo risorse locali, con una Content Security Policy restrittiva e con navigazione e nuove finestre bloccate.
+I membri già registrati nella versione precedente vengono importati come **DPS**, perché non avevano un ruolo registrato: controlla e correggi i Tank e gli Healer prima di generare nuovi roster. I dati precedenti rimangono nel `localStorage` dell'applicazione.

@@ -1,29 +1,28 @@
-:root {
-  color-scheme: dark;
-  font-family: system-ui, sans-serif;
-  background: #17191d;
-  color: #f5f0e6;
-}
-
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #17191d; color: #f5f0e6; }
 body { margin: 0; }
-main { max-width: 56rem; margin: auto; padding: 2rem 1.25rem; }
+main { max-width: 62rem; margin: auto; padding: 2rem 1.25rem; }
 header { margin-bottom: 1.5rem; }
 h1 { margin: 0; color: #f3ca82; font-size: 2.5rem; }
 h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+h3 { font-size: 1rem; }
 p { color: #cbc4b8; }
 header p { margin: .25rem 0; }
+.hint { color: #c7b9a2; font-size: .9rem; }
 section { background: #22252b; border: 1px solid #3b3d43; border-radius: .75rem; padding: 1.25rem; margin-bottom: 1rem; }
-form, .fields, .member { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
-form label, .fields label { display: grid; gap: .3rem; }
-input, button { font: inherit; }
-input:not([type=checkbox]) { padding: .45rem .55rem; border: 1px solid #65656c; border-radius: .3rem; background: #17191d; color: inherit; }
+form, .fields, .member, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+form label:not(.inline-label), .fields label, .member label:not(.inline-label) { display: grid; gap: .3rem; }
+.inline-label { display: flex; align-items: center; gap: .15rem; }
+input, button, select { font: inherit; }
+input:not([type=checkbox]), select { padding: .45rem .55rem; border: 1px solid #65656c; border-radius: .3rem; background: #17191d; color: inherit; }
 input[type=number] { width: 5rem; }
 input[type=checkbox] { accent-color: #f3ca82; }
 button { padding: .5rem .75rem; border: 1px solid transparent; border-radius: .35rem; background: #f3ca82; color: #21180d; font-weight: 650; cursor: pointer; }
 button:disabled { opacity: .48; cursor: default; }
 .choice { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; }
-.member { justify-content: space-between; align-items: center; padding: .25rem 0; }
+.member { justify-content: space-between; align-items: center; padding: .55rem 0; border-top: 1px solid #3b3d43; }
+.member strong { min-width: 7rem; }
 #availability, #roster { margin-bottom: .75rem; }
 #member-error { color: #ffb2a8; }
 #member-error:empty { display: none; }
 #members:not(:empty) { margin-top: .75rem; }
+[hidden] { display: none !important; }
