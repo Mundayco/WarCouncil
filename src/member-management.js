@@ -35,6 +35,7 @@
       for (const key of ['available', 'selected', 'attended']) {
         if (Array.isArray(raid[key])) raid[key] = raid[key].filter(item => item !== name);
       }
+      if (raid.assignedRoles) delete raid.assignedRoles[name];
       // A partially empty draft can still be manually completed with a reserve;
       // confirmation stays disabled until the composition becomes valid.
       if (raid.proposed && raid.selected.length === 0) raid.proposed = false;
@@ -50,5 +51,40 @@
         : null);
   }
 
-  return { removeMember, historicalMember };
+  // Rename an existing character everywhere, including historical raids and
+  // legacy score records. Validate before mutating to avoid partial changes.
+  function renameMember(state, oldName, requestedName) {
+    const member = state.members.find(item => item.name === oldName);
+    if (!member) return { ok: false, reason: 'not-found' };
+    const name = String(requestedName ?? '').trim();
+    if (!name || name.length > 60) return { ok: false, reason: 'invalid-name' };
+    if (state.members.some(item => item !== member && item.name.toLocaleLowerCase('it') === name.toLocaleLowerCase('it'))) {
+      return { ok: false, reason: 'duplicate' };
+    }
+    if (name === oldName) return { ok: true, unchanged: true, name };
+    // Do not merge an existing historical player identity into this character.
+    if (Object.values(state.raids).some(raid => ['available', 'selected', 'attended'].some(key =>
+      Array.isArray(raid[key]) && raid[key].some(value => value === name && value !== oldName)))) {
+      return { ok: false, reason: 'historical-duplicate' };
+    }
+    member.name = name;
+    for (const raid of Object.values(state.raids)) {
+      for (const key of ['available', 'selected', 'attended']) {
+        if (Array.isArray(raid[key])) raid[key] = raid[key].map(value => value === oldName ? name : value);
+      }
+      for (const key of ['memberRoles', 'assignedRoles']) {
+        const map = raid[key];
+        if (map && Object.hasOwn(map, oldName)) {
+          map[name] = map[oldName];
+          delete map[oldName];
+        }
+      }
+      if (Array.isArray(raid.scoreChanges)) {
+        for (const entry of raid.scoreChanges) if (entry.name === oldName) entry.name = name;
+      }
+    }
+    return { ok: true, name };
+  }
+
+  return { removeMember, renameMember, historicalMember };
 });

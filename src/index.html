@@ -30,7 +30,7 @@
         <button type="button" class="nav-item" data-view="history"><span class="nav-symbol">◷</span><span>Storico</span></button>
       </nav>
       <div class="sidebar-note"><span class="status-dot"></span> Salvataggio locale</div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.4.1</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.5.0</strong></div>
     </aside>
 
     <div class="app-main">
@@ -134,14 +134,16 @@
                 <input id="member-character" name="character" maxlength="60" required placeholder="Nome personaggio" autocomplete="off">
                 <label class="visually-hidden" for="member-role">Ruolo del personaggio</label>
                 <select id="member-role" name="role"><option value="DPS" selected>DPS</option><option value="TANK">Tank</option><option value="HEALER">Healer</option></select>
+                <label class="visually-hidden" for="member-offspec">Off Spec del personaggio</label>
+                <select id="member-offspec" name="offSpec" aria-label="Off Spec del nuovo personaggio"><option value="" selected>Nessuna Off Spec</option><option value="TANK">Tank</option><option value="HEALER">Healer</option><option value="DPS">DPS</option></select>
                 <label class="member-form-fixed"><input type="checkbox" name="fixed"> Titolare fisso</label>
                 <button class="btn btn-gold member-add" type="submit">+ Aggiungi</button>
               </form>
               <p id="member-error" class="error-message" role="alert"></p>
-              <div class="member-column-head"><span>PERSONAGGIO</span><span>RUOLO</span><span>TITOLARE</span><span>PRIORITÀ</span><span>AZIONI</span></div>
+              <div class="member-column-head"><span>PERSONAGGIO</span><span>MAIN SPEC</span><span>OFF SPEC</span><span>TITOLARE</span><span>PRIORITÀ</span><span>AZIONI</span></div>
               <div id="members" class="members-list" aria-label="Elenco membri"></div>
               <p id="member-empty" class="empty-caption" hidden>Nessun membro corrisponde alla ricerca.</p>
-              <div class="member-footer">Tank e Healer titolari hanno precedenza. Per i DPS contano i punti e lo storico. Il pulsante “Rimuovi” elimina il personaggio dalla gilda, ma conserva i raid conclusi.</div>
+              <div class="member-footer">Tank e Healer titolari hanno precedenza. Se mancano Tank o Healer viene valutata la Off Spec. Puoi modificare il nome dal pulsante “Modifica”. Il pulsante “Rimuovi” elimina il personaggio dalla gilda, ma conserva i raid conclusi.</div>
             </section>
 
             <section class="panel member-priority-panel" aria-labelledby="priority-title">
@@ -165,5 +167,18 @@
       </main>
     </div>
   </div>
+  <dialog id="rename-dialog" class="rename-dialog" aria-labelledby="rename-title">
+    <form id="rename-form" class="rename-form" novalidate>
+      <h2 id="rename-title">Modifica nome personaggio</h2>
+      <p>La modifica verrà applicata anche alle disponibilità e allo storico dei raid.</p>
+      <label for="rename-input">Nome personaggio</label>
+      <input id="rename-input" type="text" maxlength="60" required autocomplete="off">
+      <p id="rename-error" role="alert" class="rename-error"></p>
+      <div class="rename-actions">
+        <button id="rename-cancel" type="button" class="btn btn-muted">Annulla</button>
+        <button type="submit" class="btn btn-gold">Salva nome</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -284,3 +284,44 @@ h2 { font-size:17px; letter-spacing:-.3px; margin:0; color:#f0f0ef; }
   .history-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (prefers-reduced-motion:reduce) { .view { animation:none; } }
+
+
+/* v0.5.0: Off Spec e modifica sicura dei nomi */
+.members-workspace .member-column-head,
+.members-workspace .member-row {
+  grid-template-columns:minmax(105px,1.5fr) minmax(80px,.8fr) minmax(85px,.85fr) 55px 69px 136px;
+  gap:7px;
+}
+.members-workspace .member-form {
+  grid-template-columns:minmax(150px,1.5fr) minmax(88px,.8fr) minmax(118px,1fr) 114px 105px;
+  gap:8px;
+}
+.member-form-fixed { justify-content:center; }
+.member-actions { display:flex; gap:5px; }
+.member-actions button { min-width:0; flex:1; white-space:nowrap; padding-inline:4px; }
+.member-edit { height:32px; border-radius:6px; border:1px solid #625641; color:#f0d7b2; background:#71542c33; font-size:11px; font-weight:700; }
+.member-edit:hover { background:#795b34; }
+.offspec-select { border-color:#4b6b78 !important; color:#c2dbe3 !important; }
+.offspec-badge { color:#b8e3fc; background:#274f6b77; border:1px solid #4e829d; border-radius:5px; padding:2px 4px; font-size:9px; font-weight:800; letter-spacing:.3px; white-space:nowrap; }
+.role-entry .offspec-badge { margin-left:auto; }
+.role-entry .offspec-badge + .entry-meta { margin-left:0; }
+.rename-dialog { color:#f2ede5; background:linear-gradient(140deg,#1d2936,#101923); border:1px solid #846d4c; border-radius:13px; box-shadow:0 25px 80px #000a; padding:24px; width:min(440px,calc(100vw - 32px)); max-width:none; }
+.rename-dialog::backdrop { background:#050b13cf; }
+.rename-form { display:grid; gap:13px; }
+.rename-form h2 { color:#f1ce95; font-size:20px; }
+.rename-form p { margin:0; color:#b7c1cc; font-size:12px; line-height:1.55; }
+.rename-form label { color:#ddc39f; font-size:12px; font-weight:700; }
+.rename-form .rename-error { color:#ffb7bd; min-height:0; }
+.rename-form .rename-error:empty { display:none; }
+.rename-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:5px; }
+@media (max-width:1450px) {
+  .members-workspace .member-form { grid-template-columns:minmax(150px,1.6fr) minmax(100px,.8fr) minmax(125px,1fr) 112px 110px; }
+}
+@media (max-width:1040px) {
+  .members-workspace .member-form { grid-template-columns:minmax(0,1.5fr) minmax(95px,.8fr) minmax(120px,1fr); }
+  .members-workspace .member-column-head, .members-workspace .member-row {
+    grid-template-columns:minmax(94px,1.3fr) minmax(72px,.8fr) minmax(76px,.85fr) 53px 62px 122px;
+    gap:5px;
+  }
+  .member-actions button { font-size:10px; }
+}

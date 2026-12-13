@@ -10,6 +10,7 @@ const state = {
   members: Array.isArray(stored.members) ? stored.members.map(member => ({
     name: String(member.name),
     role: engine.ROLES.includes(member.role) ? member.role : 'DPS',
+    offSpec: engine.ROLES.includes(member.offSpec) && member.offSpec !== member.role ? member.offSpec : null,
     fixed: !!member.fixed && (member.role === 'TANK' || member.role === 'HEALER'),
     priority: Number.isInteger(Number(member.priority)) ? Math.max(0, Math.min(999, Number(member.priority))) : 0,
   })) : [],
@@ -19,6 +20,11 @@ const state = {
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const memberForm = $('#member-form');
+const renameDialog = $('#rename-dialog');
+const renameForm = $('#rename-form');
+const renameInput = $('#rename-input');
+const renameError = $('#rename-error');
+let nameBeingEdited = null;
 const memberError = $('#member-error');
 const memberSearch = $('#member-search');
 const memberRoleFilter = $('#member-role-filter');
@@ -75,6 +81,7 @@ function currentRaid() {
   if (!Array.isArray(raid.available)) raid.available = [];
   if (!Array.isArray(raid.selected)) raid.selected = [];
   if (!Array.isArray(raid.attended)) raid.attended = [...raid.selected];
+  if (!raid.assignedRoles || typeof raid.assignedRoles !== 'object') raid.assignedRoles = {};
   if (!raid.composition && raid.size === 40) raid.composition = { TANK: null, HEALER: null, DPS: null };
   return raid;
 }
@@ -84,6 +91,7 @@ function invalidateDrafts() {
     if (raid.proposed && !raid.confirmed && !raid.completed) {
       raid.proposed = false;
       raid.selected = [];
+      raid.assignedRoles = {};
     }
   }
 }
@@ -177,9 +185,16 @@ function renderMembers() {
     identity.append(monogram, name);
     const role = selectInput(engine.ROLES.map(value => [value, roleNames[value]]), member.role, value => {
       member.role = value;
+      if (member.offSpec === value) member.offSpec = null;
       if (value === 'DPS') member.fixed = false;
       invalidateDrafts();
     }, 'Ruolo di ' + member.name);
+    const offSpec = selectInput([['', '—'], ...engine.ROLES.filter(value => value !== member.role).map(value => [value, roleNames[value]])],
+      member.offSpec || '', value => {
+        member.offSpec = value || null;
+        invalidateDrafts();
+      }, 'Off Spec di ' + member.name);
+    offSpec.className = 'offspec-select';
     const fixedWrap = el('label', 'fixed-cell');
     const fixed = el('input');
     fixed.type = 'checkbox';
@@ -211,15 +226,58 @@ function renderMembers() {
         priority.value = String(member.priority);
       }
     });
+    const actions = el('div', 'member-actions');
+    const editButton = el('button', 'member-edit', 'Modifica');
+    editButton.type = 'button';
+    editButton.title = 'Modifica il nome di ' + member.name;
+    editButton.setAttribute('aria-label', 'Modifica il nome di ' + member.name);
+    editButton.addEventListener('click', () => openRenameDialog(member.name));
     const removeButton = el('button', 'member-remove', 'Rimuovi');
     removeButton.type = 'button';
     removeButton.title = 'Elimina ' + member.name + ' dalla gilda';
     removeButton.setAttribute('aria-label', 'Rimuovi ' + member.name + ' dalla gilda');
     removeButton.addEventListener('click', () => removeGuildMember(member.name));
-    row.append(identity, role, fixedWrap, priority, removeButton);
+    actions.append(editButton, removeButton);
+    row.append(identity, role, offSpec, fixedWrap, priority, actions);
     members.append(row);
   }
 }
+
+function openRenameDialog(name) {
+  nameBeingEdited = name;
+  renameInput.value = name;
+  renameError.textContent = '';
+  renameDialog.showModal();
+  renameInput.focus();
+  renameInput.select();
+}
+
+renameForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!nameBeingEdited) return;
+  const oldName = nameBeingEdited;
+  const result = memberManager.renameMember(state, oldName, renameInput.value);
+  if (!result.ok) {
+    renameError.textContent = ({
+      'invalid-name': 'Inserisci un nome da 1 a 60 caratteri.',
+      duplicate: 'Esiste già un personaggio con questo nome.',
+      'historical-duplicate': 'Questo nome è già utilizzato nello storico di un altro personaggio.',
+      'not-found': 'Il personaggio non è più presente.',
+    })[result.reason] || 'Impossibile modificare il nome.';
+    return;
+  }
+  nameBeingEdited = null;
+  renameDialog.close();
+  memberSearch.value = '';
+  memberError.textContent = `Personaggio rinominato da “${oldName}” a “${result.name}”.`;
+  save();
+  renderMembers();
+  renderRaid();
+  renderLeaderboard();
+  renderHistory();
+});
+$('#rename-cancel').addEventListener('click', () => renameDialog.close());
+renameDialog.addEventListener('close', () => { nameBeingEdited = null; });
 
 function removeGuildMember(name) {
   const pending = Object.entries(state.raids)
@@ -275,7 +333,8 @@ function renderAvailability(raid) {
         if (!checked) raid.available = raid.available.filter(name => name !== member.name);
         raid.proposed = false;
         raid.selected = [];
-      }, member.fixed ? 'Titolare' : ''));
+        raid.assignedRoles = {};
+      }, [member.fixed ? 'Titolare' : '', member.offSpec ? 'Off Spec: ' + roleNames[member.offSpec] : ''].filter(Boolean).join(' · ')));
     }
     availability.append(block);
   }
@@ -288,7 +347,8 @@ function roleEntry(member, { reserve, raid, role, full }) {
   const name = el('span', 'role-entry-name', member.name);
   name.title = member.name;
   row.append(monogram, name);
-  if (member.fixed && role !== 'DPS') {
+  if (role !== member.role) row.append(el('span', 'offspec-badge', 'OFF SPEC'));
+  if (member.fixed && role !== 'DPS' && role === member.role) {
     const star = el('span', 'entry-meta entry-star', '★');
     star.title = 'Titolare fisso';
     row.append(star);
@@ -309,7 +369,11 @@ function roleEntry(member, { reserve, raid, role, full }) {
         const counts = engine.countByRole(raid.selected, state.members);
         if (counts[role] >= composition[role]) return;
         raid.selected.push(member.name);
-      } else raid.selected = raid.selected.filter(name => name !== member.name);
+        raid.assignedRoles[member.name] = role;
+      } else {
+        raid.selected = raid.selected.filter(name => name !== member.name);
+        delete raid.assignedRoles[member.name];
+      }
       save();
       renderRaid();
     });
@@ -319,15 +383,16 @@ function roleEntry(member, { reserve, raid, role, full }) {
 }
 
 function renderRoleCards(raid, composition, valid) {
-  const counts = engine.countByRole(raid.proposed ? raid.selected : [], state.members);
+  const counts = engine.countByRole(raid.proposed ? raid.selected : [], state.members, raid.assignedRoles);
   const availableSet = availableMemberNames(raid);
   const selectedSet = new Set(raid.proposed ? raid.selected : []);
   for (const role of engine.ROLES) {
     const container = roleContainers[role];
     container.replaceChildren();
     const cap = valid ? composition[role] : 0;
-    const selected = raid.proposed ? raid.selected.map(name => memberManager.historicalMember(state, raid, name)).filter(member => member && member.role === role) : [];
-    const reserves = state.members.filter(member => member.role === role && availableSet.has(member.name) && !selectedSet.has(member.name));
+    const selected = raid.proposed ? raid.selected.map(name => memberManager.historicalMember(state, raid, name)).filter(member => member && engine.assignedRole(member, raid) === role) : [];
+    const reserves = state.members.filter(member => availableSet.has(member.name) && !selectedSet.has(member.name) &&
+      (member.role === role || (role !== 'DPS' && member.offSpec === role)));
     $('#count-' + role.toLowerCase()).textContent = counts[role] + ' / ' + (cap || '—');
     $('#summary-' + role.toLowerCase()).textContent = counts[role] + ' / ' + (cap || '—');
     const selectedHeading = el('div', 'role-list-label');
@@ -421,7 +486,7 @@ function renderHistory() {
     const info = el('div');
     const title = el('div', 'history-card-title', new Intl.DateTimeFormat('it-IT',{dateStyle:'long'}).format(new Date(day+'T12:00:00')));
     const historyMembers = (raid.selected || []).map(name => memberManager.historicalMember(state, raid, name)).filter(Boolean);
-    const counts = engine.countByRole(raid.selected || [], historyMembers);
+    const counts = engine.countByRole(raid.selected || [], historyMembers, raid.assignedRoles);
     const desc = el('div', 'history-card-desc', `${raid.size} posti · ${counts.TANK} Tank · ${counts.HEALER} Healer · ${counts.DPS} DPS`);
     info.append(title, desc);
     const actions = el('div', 'history-card-actions');
@@ -436,7 +501,12 @@ function renderHistory() {
     details.append(el('summary', '', 'Mostra partecipanti e presenze'));
     const data = el('div', 'history-details-content');
     const selected = el('div');
-    selected.append(el('strong', '', 'Roster selezionato'), el('p','', (raid.selected || []).join(' · ') || 'Nessuno'));
+    const displaySelected = (raid.selected || []).map(name => {
+      const member = memberManager.historicalMember(state, raid, name);
+      return member && engine.assignedRole(member, raid) !== member.role
+        ? name + ' (Off Spec ' + roleNames[engine.assignedRole(member, raid)] + ')' : name;
+    });
+    selected.append(el('strong', '', 'Roster selezionato'), el('p','', displaySelected.join(' · ') || 'Nessuno'));
     const attended = el('div');
     attended.append(el('strong', '', 'Presenze effettive'), el('p','',raid.completed ? ((raid.attended || []).join(' · ') || 'Nessuna presenza registrata') : 'Disponibili dopo la conclusione del raid'));
     data.append(selected, attended);
@@ -485,6 +555,7 @@ memberForm.elements.fixed.disabled = true;
 memberForm.elements.role.addEventListener('change', () => {
   memberForm.elements.fixed.disabled = memberForm.elements.role.value === 'DPS';
   if (memberForm.elements.fixed.disabled) memberForm.elements.fixed.checked = false;
+  if (memberForm.elements.offSpec.value === memberForm.elements.role.value) memberForm.elements.offSpec.value = '';
 });
 memberForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -496,7 +567,9 @@ memberForm.addEventListener('submit', event => {
     return;
   }
   const role = memberForm.elements.role.value;
-  state.members.push({ name, role, fixed: role !== 'DPS' && memberForm.elements.fixed.checked, priority: 0 });
+  const offSpec = memberForm.elements.offSpec.value;
+  state.members.push({ name, role, offSpec: offSpec && offSpec !== role ? offSpec : null,
+    fixed: role !== 'DPS' && memberForm.elements.fixed.checked, priority: 0 });
   memberError.textContent = '';
   memberForm.reset();
   memberForm.elements.fixed.disabled = true;
@@ -517,6 +590,7 @@ size.addEventListener('change', () => {
   raid.size = Number(size.value);
   raid.composition = raid.size === 40 ? { TANK: null, HEALER: null, DPS: null } : null;
   raid.selected = [];
+  raid.assignedRoles = {};
   raid.proposed = false;
   save();
   renderRaid();
@@ -526,6 +600,7 @@ for (const role of engine.ROLES) targets[role].addEventListener('change', () => 
   if (raid.size !== 40 || raid.confirmed || raid.completed) return;
   raid.composition[role] = targets[role].value === '' ? null : Number(targets[role].value);
   raid.selected = [];
+  raid.assignedRoles = {};
   raid.proposed = false;
   save();
   renderRaid();
@@ -534,7 +609,9 @@ for (const role of engine.ROLES) targets[role].addEventListener('change', () => 
 generate.addEventListener('click', () => {
   const raid = currentRaid();
   if (!engine.validComposition(raid) || raid.confirmed || raid.completed || !raid.available.length) return;
-  raid.selected = engine.propose(state.members, raid, state.raids).selected;
+  const proposal = engine.propose(state.members, raid, state.raids);
+  raid.selected = proposal.selected;
+  raid.assignedRoles = proposal.assignedRoles;
   raid.proposed = true;
   save();
   setTab('roster');

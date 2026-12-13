@@ -1,6 +1,15 @@
-# WarCouncil v0.4.1
+# WarCouncil v0.5.0
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
+
+## Nuove funzioni v0.5.0
+
+- **Modifica nome** in Membri gilda: il pulsante apre una finestra di modifica. Il nome viene aggiornato in membri, disponibilità, roster, presenze e storico senza perdere i punteggi. I nomi duplicati o vuoti non sono ammessi.
+- **Main Spec / Off Spec**: al nuovo membro o modificando uno esistente puoi specificare un secondo ruolo (oppure Nessuna). La Off Spec non può coincidere con il ruolo principale.
+- **Composizione intelligente**: prima si cercano Tank e Healer di ruolo principale, rispettando i titolari. Solo in caso di carenza il software utilizza i personaggi con Off Spec Tank o Healer. Nessun personaggio viene selezionato due volte; l'assegnazione Off Spec è indicata sul roster e nello storico.
+- **Modifica manuale**: puoi spostare un giocatore in Off Spec fra i Tank o gli Healer, oppure riportarlo nelle riserve, finché il roster non è confermato. La Off Spec DPS rimane informativa e non viene utilizzata automaticamente per completare il ruolo DPS.
+- Il salvataggio locale conserva la stessa chiave `warcouncil-rosters-v1` delle versioni precedenti: i vecchi membri senza Off Spec vengono importati con `Nessuna`.
+
 
 ## Rimozione membri (v0.4.1)
 
