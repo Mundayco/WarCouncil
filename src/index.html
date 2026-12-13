@@ -29,14 +29,14 @@
         <button type="button" class="nav-item" data-view="history"><span class="nav-symbol">◷</span><span>Storico</span></button>
       </nav>
       <div class="sidebar-note"><span class="status-dot"></span> Salvataggio locale</div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.3.0</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.4.0</strong></div>
     </aside>
 
     <div class="app-main">
       <header class="hero">
-        <span class="hero-overline">PANNELLO DI COMANDO DEL RAID</span>
-        <h1>WarCouncil</h1>
-        <p>Prepara il tuo gruppo. La scelta finale spetta al Raid Leader.</p>
+        <span id="page-eyebrow" class="hero-overline">PANNELLO DI COMANDO DEL RAID</span>
+        <h1 id="page-title" tabindex="-1">Gestione raid</h1>
+        <p id="page-subtitle">Organizza i disponibili, genera il roster e conferma i partecipanti.</p>
       </header>
 
       <main class="page-container">
@@ -51,6 +51,11 @@
               <button id="reopen" class="btn btn-muted" type="button" hidden>Riapri roster</button>
             </div>
           </section>
+          <div class="raid-kpis" aria-label="Situazione raid">
+            <div class="raid-kpi panel"><span>DISPONIBILI</span><strong id="raid-available-metric">0</strong><small>Giocatori confermati</small></div>
+            <div class="raid-kpi panel"><span>SELEZIONATI</span><strong id="raid-selected-metric">0 / 20</strong><small>Posti nel roster</small></div>
+            <div class="raid-kpi panel"><span>RISERVE</span><strong id="raid-reserves-metric">0</strong><small>Disponibili non selezionati</small></div>
+          </div>
           <div id="composition-editor" class="composition-editor panel" hidden>
             <p>Composizione personalizzata per il raid da 40. La somma deve essere 40.</p>
             <div class="composition-inputs">
@@ -60,9 +65,62 @@
             </div>
           </div>
 
-          <div class="workspace">
+          <div class="raid-workspace">
+            <section class="panel planner-panel" aria-label="Pianificazione del raid">
+              <div class="planner-head">
+                <div class="tab-list" role="tablist" aria-label="Sezioni del raid">
+                  <button type="button" role="tab" class="tab active" id="tab-roster" aria-controls="roster-panel" aria-selected="true" data-tab="roster">⚔ &nbsp; Roster raid</button>
+                  <button type="button" role="tab" class="tab" id="tab-availability" aria-controls="availability-panel" aria-selected="false" data-tab="availability">☑ &nbsp; Disponibilità <span id="availability-count">(0)</span></button>
+                  
+                </div>
+                <span id="status" class="roster-status" role="status">Da preparare</span>
+              </div>
+
+              <div id="roster-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-roster">
+                <div id="roster" class="roles-grid">
+                  <article class="role-card role-tank"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⬟</span><h3>TANK</h3><span class="role-counter" id="count-tank">0/2</span></div><div class="role-card-content" id="roster-tank"></div></article>
+                  <article class="role-card role-healer"><div class="role-card-head"><span class="role-icon" aria-hidden="true">✚</span><h3>HEALER</h3><span class="role-counter" id="count-healer">0/2</span></div><div class="role-card-content" id="roster-healer"></div></article>
+                  <article class="role-card role-dps"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⚔</span><h3>DPS</h3><span class="role-counter" id="count-dps">0/6</span></div><div class="role-card-content" id="roster-dps"></div></article>
+                </div>
+                <p id="roster-tip" class="planner-hint">Prima seleziona i disponibili, poi genera il roster.</p>
+              </div>
+
+              <div id="availability-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-availability" hidden>
+                <div class="tab-intro"><div><h3>Chi è disponibile?</h3><p>Il giorno prima del raid, spunta chi ha confermato la presenza.</p></div><span id="available-total" class="small-pill">0 disponibili</span></div>
+                <div id="availability" class="availability-grid"></div>
+              </div>
+
+            </section>
+          </div>
+
+          <section class="composition-footer panel" aria-label="Riepilogo composizione">
+            <div class="summary-heading"><span class="summary-heading-icon">♟</span> Riepilogo composizione</div>
+            <div class="summary-metric tank"><span>⬟</span><strong id="summary-tank">0 / 2</strong><small>Tank</small></div>
+            <div class="summary-metric healer"><span>✚</span><strong id="summary-healer">0 / 2</strong><small>Healer</small></div>
+            <div class="summary-metric dps"><span>⚔</span><strong id="summary-dps">0 / 6</strong><small>DPS</small></div>
+            <div class="summary-metric total"><span>♟</span><strong id="summary-total">0 / 10</strong><small>Posti totali</small></div>
+            <div class="summary-validation" id="validation-status">Da generare</div>
+          </section>
+
+          <section id="attendance-panel" class="panel attendance-panel" hidden aria-labelledby="attendance-title">
+            <div class="attendance-heading"><h2 id="attendance-title">Presenze effettive</h2><span class="small-pill">Solo dopo la conferma</span></div>
+            <p id="attendance-help" class="hint">Spunta i giocatori che hanno realmente partecipato, comprese le sostituzioni. I punti vengono aggiornati solo quando concludi il raid.</p>
+            <div id="attendance-list" class="attendance-list"></div>
+            <button type="button" id="complete" class="btn btn-green">✓ &nbsp; Concludi raid e aggiorna punti</button>
+          </section>
+        </section>
+
+        <section id="members-view" class="view" aria-label="Membri della gilda" hidden>
+          <div class="page-kpis" aria-label="Statistiche membri">
+            <div class="stat-box panel"><span>MEMBRI TOTALI</span><strong id="members-total">0</strong></div>
+            <div class="stat-box panel tank"><span>TANK</span><strong id="members-tank">0</strong></div>
+            <div class="stat-box panel healer"><span>HEALER</span><strong id="members-healer">0</strong></div>
+            <div class="stat-box panel dps"><span>DPS</span><strong id="members-dps">0</strong></div>
+            <div class="stat-box panel"><span>TITOLARI FISSI</span><strong id="members-fixed">0</strong></div>
+          </div>
+          <div class="members-workspace">
             <section id="members-panel" class="panel members-panel" aria-labelledby="members-title">
-              <div class="panel-title-row"><h2 id="members-title"><span class="heading-icon">♟</span> Membri della gilda</h2><span id="member-count" class="small-pill">0</span></div>
+              <div class="panel-title-row"><h2 id="members-title"><span class="heading-icon">♟</span> Gestione personaggi</h2><span id="member-count" class="small-pill">0</span></div>
               <div class="member-filters">
                 <label class="visually-hidden" for="member-search">Cerca membro</label>
                 <input id="member-search" type="search" placeholder="⌕  Cerca membro..." autocomplete="off">
@@ -85,56 +143,22 @@
               <div class="member-footer">Tank e Healer titolari hanno precedenza. Per i DPS contano i punti e lo storico.</div>
             </section>
 
-            <section class="panel planner-panel" aria-label="Pianificazione del raid">
-              <div class="planner-head">
-                <div class="tab-list" role="tablist" aria-label="Sezioni del raid">
-                  <button type="button" role="tab" class="tab active" id="tab-roster" aria-controls="roster-panel" aria-selected="true" data-tab="roster">⚔ &nbsp; Roster raid</button>
-                  <button type="button" role="tab" class="tab" id="tab-availability" aria-controls="availability-panel" aria-selected="false" data-tab="availability">☑ &nbsp; Disponibilità <span id="availability-count">(0)</span></button>
-                  <button type="button" role="tab" class="tab" id="tab-points" aria-controls="points-panel" aria-selected="false" data-tab="points">▥ &nbsp; Punteggi</button>
-                </div>
-                <span id="status" class="roster-status" role="status">Da preparare</span>
-              </div>
-
-              <div id="roster-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-roster">
-                <div id="roster" class="roles-grid">
-                  <article class="role-card role-tank"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⬟</span><h3>TANK</h3><span class="role-counter" id="count-tank">0/2</span></div><div class="role-card-content" id="roster-tank"></div></article>
-                  <article class="role-card role-healer"><div class="role-card-head"><span class="role-icon" aria-hidden="true">✚</span><h3>HEALER</h3><span class="role-counter" id="count-healer">0/2</span></div><div class="role-card-content" id="roster-healer"></div></article>
-                  <article class="role-card role-dps"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⚔</span><h3>DPS</h3><span class="role-counter" id="count-dps">0/6</span></div><div class="role-card-content" id="roster-dps"></div></article>
-                </div>
-                <p id="roster-tip" class="planner-hint">Prima seleziona i disponibili, poi genera il roster.</p>
-              </div>
-
-              <div id="availability-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-availability" hidden>
-                <div class="tab-intro"><div><h3>Chi è disponibile?</h3><p>Il giorno prima del raid, spunta chi ha confermato la presenza.</p></div><span id="available-total" class="small-pill">0 disponibili</span></div>
-                <div id="availability" class="availability-grid"></div>
-              </div>
-
-              <div id="points-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-points" hidden>
-                <div class="tab-intro"><div><h3>Priorità DPS</h3><p>Chi è rimasto fuori guadagna 1 punto; chi partecipa ne perde 1, alla conclusione del raid.</p></div></div>
-                <div id="leaderboard" class="leaderboard"></div>
-              </div>
+            <section class="panel member-priority-panel" aria-labelledby="priority-title">
+              <div class="panel-title-row"><h2 id="priority-title"><span class="heading-icon">▥</span> Priorità DPS</h2><span class="small-pill">Rotazione</span></div>
+              <p class="priority-explanation">I DPS esclusi guadagnano un punto; chi partecipa ne perde uno. I punti si aggiornano solo quando concludi il raid.</p>
+              <div id="leaderboard" class="leaderboard"></div>
+              <div class="member-footer">I Tank e gli Healer titolari non partecipano alla rotazione a punti. I numeri per i supporti definiscono la precedenza fra titolari.</div>
             </section>
           </div>
-
-          <section class="composition-footer panel" aria-label="Riepilogo composizione">
-            <div class="summary-heading"><span class="summary-heading-icon">♟</span> Riepilogo composizione</div>
-            <div class="summary-metric tank"><span>⬟</span><strong id="summary-tank">0 / 2</strong><small>Tank</small></div>
-            <div class="summary-metric healer"><span>✚</span><strong id="summary-healer">0 / 2</strong><small>Healer</small></div>
-            <div class="summary-metric dps"><span>⚔</span><strong id="summary-dps">0 / 6</strong><small>DPS</small></div>
-            <div class="summary-metric total"><span>♟</span><strong id="summary-total">0 / 10</strong><small>Posti totali</small></div>
-            <div class="summary-validation" id="validation-status">Da generare</div>
-          </section>
-
-          <section id="attendance-panel" class="panel attendance-panel" hidden aria-labelledby="attendance-title">
-            <div class="attendance-heading"><h2 id="attendance-title">Presenze effettive</h2><span class="small-pill">Solo dopo la conferma</span></div>
-            <p id="attendance-help" class="hint">Spunta i giocatori che hanno realmente partecipato, comprese le sostituzioni. I punti vengono aggiornati solo quando concludi il raid.</p>
-            <div id="attendance-list" class="attendance-list"></div>
-            <button type="button" id="complete" class="btn btn-green">✓ &nbsp; Concludi raid e aggiorna punti</button>
-          </section>
         </section>
 
-        <section id="history-view" class="view" aria-labelledby="history-title" hidden>
-          <div class="view-heading"><div><span class="eyebrow">REGISTRO GILDA</span><h2 id="history-title">Storico dei raid</h2><p>Rivedi le date, i roster e gli esiti delle serate.</p></div></div>
+        <section id="history-view" class="view" aria-label="Storico raid" hidden>
+          <div class="page-kpis history-kpis" aria-label="Statistiche storico">
+            <div class="stat-box panel"><span>RAID REGISTRATI</span><strong id="history-total">0</strong></div>
+            <div class="stat-box panel"><span>CONCLUSI</span><strong id="history-completed">0</strong></div>
+            <div class="stat-box panel"><span>CONFERMATI</span><strong id="history-confirmed">0</strong></div>
+            <div class="stat-box panel"><span>BOZZE</span><strong id="history-drafts">0</strong></div>
+          </div>
           <div id="history-list" class="history-list"></div>
         </section>
       </main>

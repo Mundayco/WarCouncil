@@ -1,0 +1,43 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const html = fs.readFileSync(path.join(__dirname, '../src/index.html'), 'utf8');
+const javascript = fs.readFileSync(path.join(__dirname, '../src/roster.js'), 'utf8');
+
+function sectionBefore(from, to) {
+  const start = html.indexOf(`id="${from}"`);
+  const end = html.indexOf(`id="${to}"`, start);
+  assert.ok(start >= 0 && end > start, `${from} deve precedere ${to}`);
+  return html.slice(start, end);
+}
+
+test('la sidebar offre tre schermate distinte', () => {
+  for (const [view, title] of [['raid', 'Gestione raid'], ['members', 'Membri gilda'], ['history', 'Storico']]) {
+    assert.match(html, new RegExp(`data-view="${view}"`));
+    assert.match(html, new RegExp(`id="${view}-view"`));
+    assert.match(html, new RegExp(`>${title}<`));
+  }
+  assert.equal((html.match(/class="view"/g) || []).length, 3);
+});
+
+test('le funzioni di gestione membri appartengono solo alla schermata Membri', () => {
+  const raid = sectionBefore('raid-view','members-view');
+  const members = sectionBefore('members-view','history-view');
+  assert.doesNotMatch(raid, /id="member-form"|id="members-panel"|id="leaderboard"/);
+  assert.match(members, /id="member-form"/);
+  assert.match(members, /id="members-panel"/);
+  assert.match(members, /id="leaderboard"/);
+});
+
+test('il raid mantiene la gestione dei roster e lo storico resta indipendente', () => {
+  const raid = sectionBefore('raid-view','members-view');
+  const history = html.slice(html.indexOf('id="history-view"'));
+  for (const element of ['date', 'size', 'generate', 'confirm', 'roster-tank','roster-healer','roster-dps','availability','attendance-list']) {
+    assert.match(raid, new RegExp(`id="${element}"`));
+  }
+  assert.match(history, /id="history-list"/);
+  assert.match(history, /id="history-completed"/);
+  assert.match(javascript, /function setView\(view\)/);
+});

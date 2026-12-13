@@ -87,19 +87,44 @@ function invalidateDrafts() {
   }
 }
 
+const viewDetails = {
+  raid: {
+    eyebrow: 'PANNELLO DI COMANDO DEL RAID',
+    title: 'Gestione raid',
+    subtitle: 'Organizza i disponibili, genera il roster e conferma i partecipanti.',
+  },
+  members: {
+    eyebrow: 'ANAGRAFICA E PRIORITÀ',
+    title: 'Membri della gilda',
+    subtitle: 'Ruoli, titolari fissi e punti dei tuoi giocatori.',
+  },
+  history: {
+    eyebrow: 'REGISTRO DELLE SERATE',
+    title: 'Storico raid',
+    subtitle: 'Consulta i raid passati, le presenze e le rotazioni.',
+  },
+};
+
 function setView(view) {
+  if (!Object.hasOwn(viewDetails, view)) return;
   activeView = view;
-  $('#raid-view').hidden = view === 'history';
-  $('#history-view').hidden = view !== 'history';
+  for (const key of Object.keys(viewDetails)) {
+    $('#' + key + '-view').hidden = key !== view;
+  }
   for (const nav of $$('.nav-item')) {
     const active = nav.dataset.view === view;
     nav.classList.toggle('active', active);
     if (active) nav.setAttribute('aria-current', 'page');
     else nav.removeAttribute('aria-current');
   }
+  $('#page-eyebrow').textContent = viewDetails[view].eyebrow;
+  $('#page-title').textContent = viewDetails[view].title;
+  $('#page-subtitle').textContent = viewDetails[view].subtitle;
+  document.title = 'WarCouncil · ' + viewDetails[view].title;
   if (view === 'history') renderHistory();
-  if (view === 'members') { $('#members-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); memberSearch.focus({ preventScroll: true }); }
-  if (view === 'raid') setTab('roster');
+  if (view === 'members') { renderMembers(); renderLeaderboard(); }
+  if (view === 'raid') renderRaid();
+  window.scrollTo(0, 0);
 }
 
 function setTab(tab) {
@@ -110,7 +135,7 @@ function setTab(tab) {
     button.setAttribute('aria-selected', String(active));
     button.tabIndex = active ? 0 : -1;
   }
-  for (const item of ['roster', 'availability', 'points']) {
+  for (const item of ['roster', 'availability']) {
     $('#' + item + '-panel').hidden = item !== tab;
   }
 }
@@ -130,6 +155,11 @@ function selectInput(items, selected, onChange, ariaLabel) {
 
 function renderMembers() {
   memberCount.textContent = String(state.members.length);
+  $('#members-total').textContent = String(state.members.length);
+  for (const role of engine.ROLES) {
+    $('#members-' + role.toLowerCase()).textContent = String(state.members.filter(member => member.role === role).length);
+  }
+  $('#members-fixed').textContent = String(state.members.filter(member => member.fixed && member.role !== 'DPS').length);
   members.replaceChildren();
   const query = memberSearch.value.trim().toLocaleLowerCase('it');
   const roleFilter = memberRoleFilter.value;
@@ -335,21 +365,44 @@ function renderAttendance(raid) {
 
 function renderHistory() {
   historyList.replaceChildren();
-  const entries = Object.entries(state.raids).filter(([,raid]) => raid.proposed || raid.confirmed || raid.completed).sort((a,b) => b[0].localeCompare(a[0]));
-  if (entries.length === 0) { historyList.append(el('div', 'empty-history', 'Nessun raid registrato. Genera e conferma un roster per iniziare lo storico.')); return; }
+  const entries = Object.entries(state.raids)
+    .filter(([, raid]) => raid.proposed || raid.confirmed || raid.completed)
+    .sort((a, b) => b[0].localeCompare(a[0]));
+  $('#history-total').textContent = String(entries.length);
+  $('#history-completed').textContent = String(entries.filter(([, raid]) => raid.completed).length);
+  $('#history-confirmed').textContent = String(entries.filter(([, raid]) => raid.confirmed && !raid.completed).length);
+  $('#history-drafts').textContent = String(entries.filter(([, raid]) => !raid.confirmed && !raid.completed).length);
+  if (entries.length === 0) {
+    historyList.append(el('div', 'empty-history', 'Nessun raid registrato. Genera un roster dalla pagina Gestione raid per iniziare lo storico.'));
+    return;
+  }
   for (const [day, raid] of entries) {
-    const row = el('article','history-card');
+    const article = el('article','history-card');
+    const row = el('div', 'history-card-main');
     const info = el('div');
     const title = el('div', 'history-card-title', new Intl.DateTimeFormat('it-IT',{dateStyle:'long'}).format(new Date(day+'T12:00:00')));
     const counts = engine.countByRole(raid.selected || [], state.members);
     const desc = el('div', 'history-card-desc', `${raid.size} posti · ${counts.TANK} Tank · ${counts.HEALER} Healer · ${counts.DPS} DPS`);
-    info.append(title,desc);
-    const badge = el('span','history-badge',raid.completed?'Concluso':raid.confirmed?'Confermato':'Bozza');
+    info.append(title, desc);
+    const actions = el('div', 'history-card-actions');
+    const badge = el('span','history-badge',raid.completed ? 'Concluso' : raid.confirmed ? 'Confermato' : 'Bozza');
     const button = el('button','btn btn-gold-outline','Apri roster');
-    button.type='button';
-    button.addEventListener('click', () => { date.value=day; setView('raid'); renderRaid(); });
-    row.append(info,badge,button);
-    historyList.append(row);
+    button.type = 'button';
+    button.addEventListener('click', () => { date.value = day; setView('raid'); setTab('roster'); });
+    actions.append(badge,button);
+    row.append(info,actions);
+    article.append(row);
+    const details = el('details', 'history-details');
+    details.append(el('summary', '', 'Mostra partecipanti e presenze'));
+    const data = el('div', 'history-details-content');
+    const selected = el('div');
+    selected.append(el('strong', '', 'Roster selezionato'), el('p','', (raid.selected || []).join(' · ') || 'Nessuno'));
+    const attended = el('div');
+    attended.append(el('strong', '', 'Presenze effettive'), el('p','',raid.completed ? ((raid.attended || []).join(' · ') || 'Nessuna presenza registrata') : 'Disponibili dopo la conclusione del raid'));
+    data.append(selected, attended);
+    details.append(data);
+    article.append(details);
+    historyList.append(article);
   }
 }
 
@@ -361,6 +414,9 @@ function renderRaid() {
     return;
   }
   const raid = currentRaid();
+  $('#raid-available-metric').textContent = String(raid.available.length);
+  $('#raid-selected-metric').textContent = (raid.proposed ? raid.selected.length : 0) + ' / ' + raid.size;
+  $('#raid-reserves-metric').textContent = String(Math.max(0, raid.available.length - (raid.proposed ? raid.selected.length : 0)));
   const valid = engine.validComposition(raid);
   const composition = engine.compositionFor(raid);
   size.value = String(raid.size);
@@ -473,3 +529,4 @@ complete.addEventListener('click', () => {
 renderMembers();
 renderRaid();
 setTab(activeTab);
+setView('raid');

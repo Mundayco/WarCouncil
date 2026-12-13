@@ -1,14 +1,24 @@
-# WarCouncil v0.3.0
+# WarCouncil v0.4.0
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
+## Navigazione a tre schermate (v0.4.0)
+
+La sidebar apre ora **tre pagine distinte**, senza cambiare la posizione del salvataggio locale:
+
+- **Gestione raid** — data, formato 10/20/40, disponibilità, roster per ruolo, riserve, conferma e presenze effettive. Non mostra più l'anagrafica nella stessa pagina.
+- **Membri della gilda** — ricerca, filtri, aggiunta, ruolo, titolari fissi, punti e classifica di priorità dei DPS.
+- **Storico** — date, formato, stato dei raid, composizione, partecipanti e presenze effettive; il pulsante **Apri roster** torna alla gestione raid sulla data scelta.
+
+La barra laterale evidenzia sempre la pagina aperta. I dati della v0.3.0 continuano a essere disponibili senza migrazioni (`warcouncil-rosters-v1`).
+
 ## Interfaccia Raid Leader
 
-La versione 0.3.0 introduce un nuovo layout dark fantasy con barra laterale, configurazione del raid, pannelli distinti per Tank/Healer/DPS, ricerca e filtro dei membri, schede Disponibilità e Punteggi, storico dei raid. Il menu predefinito di Electron è disabilitato.
+La versione 0.3.0 aveva introdotto un nuovo layout dark fantasy con barra laterale, configurazione del raid, pannelli distinti per Tank/Healer/DPS, ricerca e filtro dei membri, schede Disponibilità e Punteggi, storico dei raid. Il menu predefinito di Electron è disabilitato.
 
 Per creare il roster: apri **Gestione raid**, scegli data e formato, entra nella scheda **Disponibilità**, spunta i personaggi presenti e seleziona **Genera roster**. Dal pannello **Roster raid** puoi spostare manualmente i giocatori tra selezionati e riserve, senza superare i posti del loro ruolo. Conferma il gruppo solo quando la composizione è completa. A raid terminato registra le presenze nella sezione dedicata e concludi la serata per aggiornare i punteggi.
 
-Le schermate **Membri gilda** (ricerca e modifica del roster) e **Storico** sono accessibili dalla sidebar.
+Le schermate **Membri gilda** e **Storico** sono ora pagine autonome accessibili dalla sidebar.
 
 ## Funzionamento
 
