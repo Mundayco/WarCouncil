@@ -2,6 +2,7 @@
 
 // La chiave resta invariata per mantenere i dati già presenti in WarCouncil 0.1/0.2.
 const engine = window.WarCouncilSelection;
+const memberManager = window.WarCouncilMembers;
 const storageKey = 'warcouncil-rosters-v1';
 let stored;
 try { stored = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { stored = {}; }
@@ -210,9 +211,37 @@ function renderMembers() {
         priority.value = String(member.priority);
       }
     });
-    row.append(identity, role, fixedWrap, priority);
+    const removeButton = el('button', 'member-remove', 'Rimuovi');
+    removeButton.type = 'button';
+    removeButton.title = 'Elimina ' + member.name + ' dalla gilda';
+    removeButton.setAttribute('aria-label', 'Rimuovi ' + member.name + ' dalla gilda');
+    removeButton.addEventListener('click', () => removeGuildMember(member.name));
+    row.append(identity, role, fixedWrap, priority, removeButton);
     members.append(row);
   }
+}
+
+function removeGuildMember(name) {
+  const pending = Object.entries(state.raids)
+    .filter(([, raid]) => raid.confirmed && !raid.completed &&
+      ['available', 'selected', 'attended'].some(key => Array.isArray(raid[key]) && raid[key].includes(name)))
+    .map(([day]) => day);
+  if (pending.length) {
+    memberError.textContent = `${name} è presente in un raid confermato (${pending.join(', ')}). Riapri prima il roster per rimuoverlo.`;
+    return;
+  }
+  if (!window.confirm(`Rimuovere “${name}” dai membri della gilda?\n\nSarà eliminato dalle disponibilità e dalle bozze dei raid. Lo storico dei raid conclusi resterà invariato.`)) return;
+  const result = memberManager.removeMember(state, name);
+  if (!result.ok) {
+    memberError.textContent = 'Impossibile rimuovere ' + name + '. Aggiorna la schermata e riprova.';
+    return;
+  }
+  save();
+  renderMembers();
+  renderLeaderboard();
+  renderRaid();
+  renderHistory();
+  memberError.textContent = `Personaggio “${name}” rimosso dalla gilda.`;
 }
 
 function checkbox(name, checked, disabled, onChange, roleLabel = '') {
@@ -269,7 +298,7 @@ function roleEntry(member, { reserve, raid, role, full }) {
     row.append(points);
   }
   if (!raid.confirmed && !raid.completed && raid.proposed) {
-    const button = el('button', 'role-entry-action', reserve ? '+' : '−');
+    const button = el('button', 'role-entry-action', reserve ? '+ Aggiungi' : '− Rimuovi');
     button.type = 'button';
     button.disabled = reserve && full;
     button.title = reserve ? (full ? 'Rimuovi prima un giocatore dello stesso ruolo' : 'Inserisci nel roster') : 'Sposta fra le riserve';
@@ -297,7 +326,7 @@ function renderRoleCards(raid, composition, valid) {
     const container = roleContainers[role];
     container.replaceChildren();
     const cap = valid ? composition[role] : 0;
-    const selected = raid.proposed ? raid.selected.map(memberWithName).filter(member => member && member.role === role) : [];
+    const selected = raid.proposed ? raid.selected.map(name => memberManager.historicalMember(state, raid, name)).filter(member => member && member.role === role) : [];
     const reserves = state.members.filter(member => member.role === role && availableSet.has(member.name) && !selectedSet.has(member.name));
     $('#count-' + role.toLowerCase()).textContent = counts[role] + ' / ' + (cap || '—');
     $('#summary-' + role.toLowerCase()).textContent = counts[role] + ' / ' + (cap || '—');
@@ -350,7 +379,17 @@ function renderAttendance(raid) {
     : 'Spunta chi ha effettivamente partecipato, incluse eventuali sostituzioni. I punti si aggiornano soltanto alla conclusione del raid.';
   const availableSet = availableMemberNames(raid);
   const attendedSet = new Set(raid.attended);
-  const ordered = state.members.filter(member => availableSet.has(member.name)).sort((a, b) => {
+  const ordered = state.members.filter(member => availableSet.has(member.name));
+  // Include former guild members in read-only attendance for completed raids.
+  if (raid.completed) {
+    for (const name of raid.attended) {
+      if (!ordered.some(member => member.name === name)) {
+        const historical = memberManager.historicalMember(state, raid, name);
+        if (historical) ordered.push(historical);
+      }
+    }
+  }
+  ordered.sort((a, b) => {
     const aSelected = raid.selected.includes(a.name), bSelected = raid.selected.includes(b.name);
     return Number(bSelected) - Number(aSelected) || engine.ROLES.indexOf(a.role) - engine.ROLES.indexOf(b.role) || a.name.localeCompare(b.name,'it');
   });
@@ -381,7 +420,8 @@ function renderHistory() {
     const row = el('div', 'history-card-main');
     const info = el('div');
     const title = el('div', 'history-card-title', new Intl.DateTimeFormat('it-IT',{dateStyle:'long'}).format(new Date(day+'T12:00:00')));
-    const counts = engine.countByRole(raid.selected || [], state.members);
+    const historyMembers = (raid.selected || []).map(name => memberManager.historicalMember(state, raid, name)).filter(Boolean);
+    const counts = engine.countByRole(raid.selected || [], historyMembers);
     const desc = el('div', 'history-card-desc', `${raid.size} posti · ${counts.TANK} Tank · ${counts.HEALER} Healer · ${counts.DPS} DPS`);
     info.append(title, desc);
     const actions = el('div', 'history-card-actions');

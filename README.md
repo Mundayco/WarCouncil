@@ -1,6 +1,12 @@
-# WarCouncil v0.4.0
+# WarCouncil v0.4.1
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
+
+## Rimozione membri (v0.4.1)
+
+- **Membri gilda → Rimuovi** elimina il personaggio dall'anagrafica dopo conferma esplicita, togliendolo da disponibilità e bozze non confermate. I raid conclusi, le presenze storiche e la composizione originaria per ruolo sono mantenuti.
+- Se il giocatore figura in un raid **confermato ma non concluso**, la cancellazione è bloccata: riapri prima quel roster.
+- **Gestione raid → − Rimuovi** sposta soltanto il personaggio tra le riserve del raid selezionato. **+ Aggiungi** permette di reinserirlo, rispettando la capienza del ruolo. Il giocatore rimane in gilda.
 
 ## Navigazione a tre schermate (v0.4.0)
 

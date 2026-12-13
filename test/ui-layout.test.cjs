@@ -41,3 +41,15 @@ test('il raid mantiene la gestione dei roster e lo storico resta indipendente', 
   assert.match(history, /id="history-completed"/);
   assert.match(javascript, /function setView\(view\)/);
 });
+
+test('la pagina Membri offre rimozione esplicita e gestione conservativa dello storico', () => {
+  const membersPage = sectionBefore('members-view','history-view');
+  assert.match(membersPage, /AZIONI/);
+  assert.match(javascript, /class|removeGuildMember\(member\.name\)/);
+  assert.match(javascript, /window\.confirm/);
+  assert.match(javascript, /memberManager\.removeMember\(state, name\)/);
+});
+
+test('il roster rende evidenti i pulsanti di rimozione e reinserimento', () => {
+  assert.match(javascript, /reserve \? '\+ Aggiungi' : '− Rimuovi'/);
+});

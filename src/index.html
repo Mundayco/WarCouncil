@@ -7,6 +7,7 @@
   <title>WarCouncil · Raid Leader</title>
   <link rel="stylesheet" href="styles.css">
   <script src="selection.js" defer></script>
+  <script src="member-management.js" defer></script>
   <script src="roster.js" defer></script>
 </head>
 <body>
@@ -29,7 +30,7 @@
         <button type="button" class="nav-item" data-view="history"><span class="nav-symbol">◷</span><span>Storico</span></button>
       </nav>
       <div class="sidebar-note"><span class="status-dot"></span> Salvataggio locale</div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.4.0</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.4.1</strong></div>
     </aside>
 
     <div class="app-main">
@@ -137,10 +138,10 @@
                 <button class="btn btn-gold member-add" type="submit">+ Aggiungi</button>
               </form>
               <p id="member-error" class="error-message" role="alert"></p>
-              <div class="member-column-head"><span>PERSONAGGIO</span><span>RUOLO</span><span>TITOLARE</span><span>PRIORITÀ</span></div>
+              <div class="member-column-head"><span>PERSONAGGIO</span><span>RUOLO</span><span>TITOLARE</span><span>PRIORITÀ</span><span>AZIONI</span></div>
               <div id="members" class="members-list" aria-label="Elenco membri"></div>
               <p id="member-empty" class="empty-caption" hidden>Nessun membro corrisponde alla ricerca.</p>
-              <div class="member-footer">Tank e Healer titolari hanno precedenza. Per i DPS contano i punti e lo storico.</div>
+              <div class="member-footer">Tank e Healer titolari hanno precedenza. Per i DPS contano i punti e lo storico. Il pulsante “Rimuovi” elimina il personaggio dalla gilda, ma conserva i raid conclusi.</div>
             </section>
 
             <section class="panel member-priority-panel" aria-labelledby="priority-title">
