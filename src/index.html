@@ -35,7 +35,7 @@
         <p id="cloud-status" role="status" data-mode="local">Salvataggio locale</p>
         <button id="cloud-open" class="btn btn-gold-outline" type="button">☁ Supabase / Officer</button>
       </div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.6.0</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.6.1</strong></div>
     </aside>
 
     <div class="app-main">
@@ -189,11 +189,11 @@
     <div class="cloud-dialog-head"><h2 id="cloud-title">☁ Sincronizzazione Supabase</h2><button id="cloud-close" type="button" class="btn btn-muted">Chiudi</button></div>
     <p class="cloud-explanation">Condividi membri, disponibilità e raid tra gli Officer. Il salvataggio locale originale non viene cancellato.</p>
     <form id="cloud-config" class="cloud-config-form">
-      <h3>1 · Configura il progetto</h3>
+      <h3>1 · Progetto WarCouncil preconfigurato</h3>
       <label>Project URL <input id="cloud-url" type="url" required placeholder="https://abcdef.supabase.co" autocomplete="url"></label>
       <label>Publishable / anon key <input id="cloud-key" type="text" required placeholder="sb_publishable_..." autocomplete="off" spellcheck="false"></label>
       <button class="btn btn-gold-outline" type="submit">Salva configurazione</button>
-      <p class="cloud-help">Non inserire mai una secret key o service_role. Crea le tabelle usando il file SQL nella cartella supabase/migrations.</p>
+      <p class="cloud-help">Il progetto WarCouncil è già predisposto sul cloud. Puoi cambiare URL e chiave pubblica se vuoi usare un altro progetto. Non inserire mai secret key o service_role.</p>
     </form>
     <form id="cloud-login" class="cloud-config-form">
       <h3>2 · Accedi come Officer</h3>

@@ -255,13 +255,20 @@
   }));
   $('cloud-logout').addEventListener('click', () => void guarded(signOut));
 
+  // This is a publishable client key, not an administrative secret. RLS protects guild data.
+  const defaultProject = { url: 'https://dqdiswzstbfjvsfbqqrg.supabase.co', key: 'sb_publishable_7YP7fJM9DFvajXu9ON9Ucg_h7213nio' };
   try {
     const saved = JSON.parse(localStorage.getItem(configKey) || 'null');
-    if (saved) {
-      const conf = api.configure(saved.url, saved.key);
-      $('cloud-url').value = conf.url;
-      $('cloud-key').value = conf.key;
-    }
-  } catch { /* Invalid old config: re-enter it. */ }
+    const conf = api.configure(saved?.url || defaultProject.url, saved?.key || defaultProject.key);
+    $('cloud-url').value = conf.url;
+    $('cloud-key').value = conf.key;
+    if (!saved) localStorage.setItem(configKey, JSON.stringify(conf));
+  } catch {
+    // Recover from a broken configuration while keeping the form editable.
+    const conf = api.configure(defaultProject.url, defaultProject.key);
+    $('cloud-url').value = conf.url;
+    $('cloud-key').value = conf.key;
+    localStorage.setItem(configKey, JSON.stringify(conf));
+  }
   setStatus('Salvataggio locale', 'local');
 })();

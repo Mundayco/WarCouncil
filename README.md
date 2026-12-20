@@ -1,4 +1,4 @@
-# WarCouncil v0.6.0
+# WarCouncil v0.6.1
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
@@ -112,3 +112,9 @@ La v0.6.0 aggiunge la sincronizzazione cloud **opzionale**. WarCouncil resta uti
 - L'integrazione richiede l'esecuzione **manuale** della migration SQL sul progetto scelto. Aggiungere solo il codice su GitHub non installa il database remoto.
 - Più Officer che modificano contemporaneamente la stessa gilda possono generare conflitti. Per ora il recupero è manuale e non esiste un sistema automatico di merge delle modifiche.
 - L'accesso rimane attivo soltanto durante la sessione dell'app. Non esiste un sistema di self-registration: gli utenti vengono creati nella dashboard Supabase, dall'amministratore del progetto.
+
+### Progetto della gilda predisposto (20/12/2026)
+
+Il progetto Supabase WarCouncil (`https://dqdiswzstbfjvsfbqqrg.supabase.co`) è stato creato ed è operativo. Lo schema iniziale, le policy RLS e le funzioni RPC sono state applicate e verificate tramite la migrazione remota `warcouncil_initial_schema`. La URL e una **publishable key** (pubblica, non amministrativa) sono precompilate nel client; la configurazione può essere cambiata dalla finestra Supabase.
+
+**Per completare il primo accesso:** crea un account in Supabase → Authentication → Users, accedi da WarCouncil e crea la gilda; puoi quindi importare esplicitamente i dati dal salvataggio locale. Non sono stati creati utenti o importati roster automaticamente, per evitare di inventare credenziali o sovrascrivere dati.
