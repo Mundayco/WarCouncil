@@ -119,7 +119,10 @@
   async function poll() {
     if (!active || saving || dirty || conflict) return;
     try {
-      const remote = await api.snapshot(guildId);
+      const checkedGuild = guildId;
+      const remote = await api.snapshot(checkedGuild);
+      // An Officer may edit while the HTTP request is running: never replace unsent work.
+      if (!active || guildId !== checkedGuild || dirty || saving || conflict) return;
       if (Number(remote.revision) !== revision) {
         revision = Number(remote.revision);
         store.replace(remote.state, guildCacheKey(guildId));
