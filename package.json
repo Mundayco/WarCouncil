@@ -1,7 +1,7 @@
 {
   "name": "warcouncil",
   "productName": "WarCouncil",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Gestionale dei roster raid per WoW Forever",
   "main": "src/main.cjs",

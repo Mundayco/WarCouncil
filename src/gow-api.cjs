@@ -69,15 +69,38 @@ function normalizeDetail(event, detail){
     complete:true,invites
   };
 }
+// 429 is an upstream rate limit, not a bad token or a Supabase error.
+function retryAfterMilliseconds(response) {
+  const value = response.headers?.get?.('retry-after');
+  if (value) {
+    const seconds = Number(value);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.max(90000, Math.min(3600000, Math.ceil(seconds * 1000)));
+    const date = Date.parse(value);
+    if (!Number.isNaN(date)) return Math.max(90000, Math.min(3600000, date - Date.now()));
+  }
+  // Conservative default when Guilds of WoW does not include Retry-After.
+  return 90000;
+}
 async function request(path,key,fetcher){
   if(typeof key!=='string'||key.trim().length<12)throw Error('Inserisci la chiave API di Guilds of WoW.');
   const result=await fetcher(BASE+path,{method:'GET',headers:{Authorization:'Bearer '+key,Accept:'application/json'},signal:AbortSignal.timeout(20000)});
-  if(!result.ok)throw Error('Guilds of WoW HTTP '+result.status+(result.status===429?' (limite chiamate raggiunto).':'.'));
+  if(!result.ok){
+    if(result.status===429) {
+      const error=new Error('Guilds of WoW ha raggiunto il limite delle richieste API (429). La sincronizzazione è sospesa temporaneamente; nessuna modifica è stata inviata a GoW.');
+      error.code='GOW_RATE_LIMIT';
+      error.retryAfterMs=retryAfterMilliseconds(result);
+      throw error;
+    }
+    const error=new Error('Guilds of WoW HTTP '+result.status+'.');
+    error.status=result.status;
+    throw error;
+  }
   const json=await result.json();
   if(json?.success===false)throw Error(json.resultMessage||json.message||'La API GoW ha rifiutato la richiesta.');
   return json;
 }
-async function fetchCalendar(apiKey,{fetcher=fetch,today=new Date().toISOString().slice(0,10),offset=0,limit=4}={}){
+async function fetchCalendar(apiKey,{fetcher=fetch,today=new Date().toISOString().slice(0,10),offset=0,limit=4,
+  requestIntervalMs=12000,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   const list=unwrap(await request('/event/list',apiKey,fetcher),EVENT_KEYS,'lista eventi');
   const events=list.filter(x=>eventId(x)&&eventDate(x)&&eventDate(x)>=today)
                    .sort((a,b)=>eventDate(a).localeCompare(eventDate(b))||eventId(a).localeCompare(eventId(b)));
@@ -87,6 +110,8 @@ async function fetchCalendar(apiKey,{fetcher=fetch,today=new Date().toISOString(
   const selected=Array.from({length:Math.min(max,events.length)},(_,i)=>events[(start+i)%events.length]);
   const normalized=[];
   for(const item of selected){
+    // Spread event details out; even the lowest GoW tier allows only 6 requests/minute.
+    if(requestIntervalMs>0)await sleep(requestIntervalMs);
     const detail=await request('/event/detail/'+encodeURIComponent(eventId(item)),apiKey,fetcher);
     normalized.push(normalizeDetail(item,detail));
   }

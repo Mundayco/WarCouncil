@@ -16,7 +16,7 @@ test('GoW: lista ufficiale e dettaglio presenze',async()=>{
     ]}});
     throw Error('Unexpected '+url);
   };
-  const output=await fetchCalendar('key_for_test_1234',{fetcher,today:'2027-01-01'});
+  const output=await fetchCalendar('key_for_test_1234',{fetcher,today:'2027-01-01',requestIntervalMs:0});
   assert.equal(output.events.length,1);
   assert.deepEqual(output.events[0].invites.map(x=>x.status),[1,2,0]);
   assert.equal(output.events[0].date,'2027-01-04');
@@ -28,7 +28,7 @@ test('GoW: rigetta risposte ignote senza importare',()=>{
 test('GoW: ignora gli eventi passati e non fa chiamate ai dettagli',async()=>{
   let calls=0;
   const fetcher=async()=>{calls++;return json({success:true,events:[{refId:1,date:'2020-01-01'}]});};
-  const result=await fetchCalendar('key_for_test_1234',{fetcher,today:'2027-01-01'});
+  const result=await fetchCalendar('key_for_test_1234',{fetcher,today:'2027-01-01',requestIntervalMs:0});
   assert.equal(result.events.length,0);assert.equal(calls,1);
 });
 test('GoW: limiti fino a quattro eventi a richiesta',async()=>{
@@ -38,6 +38,27 @@ test('GoW: limiti fino a quattro eventi a richiesta',async()=>{
     if(url.endsWith('/event/list'))return json({success:true,events:Array.from({length:10},(_,i)=>({refId:i+1,date:'2027-01-'+String(i+1).padStart(2,'0')}))});
     return json({success:true,attendances:[]});
   };
-  const result=await fetchCalendar('key_for_test_1234',{fetcher,today:'2027-01-01',limit:20});
+  const result=await fetchCalendar('key_for_test_1234',{fetcher,today:'2027-01-01',limit:20,requestIntervalMs:0});
   assert.equal(result.events.length,4);assert.equal(calls,5);
+});
+
+test('GoW: applica una pausa tra le richieste eventi',async()=>{
+  const delays=[];
+  const fetcher=async url=>{
+    if(url.endsWith('/event/list')) return json({success:true,events:[{refId:1,date:'2027-01-01'},{refId:2,date:'2027-01-02'}]});
+    return json({success:true,attendances:[]});
+  };
+  const out=await fetchCalendar('key_for_test_1234',{
+    fetcher,today:'2027-01-01',
+    requestIntervalMs:12000,sleep:async delay=>{delays.push(delay);}
+  });
+  assert.equal(out.events.length,2);
+  assert.deepEqual(delays,[12000,12000]);
+});
+test('GoW: riconosce 429 e Retry-After senza reiterare richieste',async()=>{
+  const fetcher=async()=>({ok:false,status:429,headers:{get:()=> '120'}});
+  await assert.rejects(
+    ()=>fetchCalendar('key_for_test_1234',{fetcher,requestIntervalMs:0}),
+    error=>error.code==='GOW_RATE_LIMIT'&&error.retryAfterMs>=120000&&/429/.test(error.message)
+  );
 });

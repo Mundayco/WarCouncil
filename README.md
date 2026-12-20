@@ -1,4 +1,4 @@
-# WarCouncil v0.8.0
+# WarCouncil v0.8.1
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
@@ -123,3 +123,7 @@ La sincronizzazione crea/aggiorna bozze di raid non confermate e registra le dis
 **Limiti:** l'API di Guilds of WoW richiede una chiave e gli eventi devono esistere già nel calendario del sito. Non importa eventi presenti esclusivamente nel calendario interno di WoW se non sono sincronizzati con Guilds of WoW. L'API documenta endpoint e tipi di presenza, ma non pubblica qui un esempio completo del payload JSON; la v0.8.0 è pertanto in beta e la mappatura va verificata sulla prima risposta autenticata. In caso di struttura non riconosciuta l'app segnala l'errore e non modifica i roster.
 
 L'integrazione precedente tramite `WarCouncilCalendar` non è più attiva nell'app. I vecchi file addon restano nel repository a solo scopo storico e non vanno installati per questa funzionalità.
+
+### Gestione limiti API GoW (v0.8.1)
+
+Guilds of WoW applica rate limit per tier (6 richieste/minuto per Tier 1, 30 per Tier 2, 60 per Tier 3 ecc.). La connessione usa soltanto HTTP GET, richieste eventi scaglionate di 12 secondi, e un blocco temporaneo dopo HTTP 429 che rispetta `Retry-After` oppure imposta un minimo di 90 secondi. Le risposte 429 non modificano l'archivio roster; l'app mostra un messaggio leggibile senza rilanciare immediatamente richieste. Se altri programmi condividono la stessa quota API, la limitazione può comunque ripresentarsi.
