@@ -1,4 +1,4 @@
-# WarCouncil v0.7.0
+# WarCouncil v0.8.0
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
@@ -105,13 +105,21 @@ WarCouncil gestisce **una gilda già esistente in World of Warcraft Forever**. N
 ### Migrazioni
 La migrazione iniziale è `supabase/migrations/20261220000000_warcouncil.sql`. La migrazione successiva, `supabase/migrations/20261220161500_warcouncil_single_workspace.sql`, crea un archivio singolo collegato all'unico account Auth già presente e rimuove la possibilità di crearne altri. Sul progetto WarCouncil entrambe le migrazioni sono già applicate.
 
-## Importazione calendario WoW Forever (beta)
-- Un addon WoW opzionale in `addons/WarCouncilCalendar` legge soltanto gli eventi raid dal calendario in gioco.
-- Copia la cartella `WarCouncilCalendar` in `World of Warcraft/_forever_/Interface/AddOns/`, avvia WoW e abilita l'addon.
-- Con `/reload` oppure al logout il client scrive `WTF/Account/<account>/SavedVariables/WarCouncilCalendar.lua`. **Non è tempo reale in sessione.**
-- In WarCouncil premi **Collega calendario WoW**, scegli il file una volta e accedi all'archivio **Supabase**.
-- A ogni aggiornamento del file WarCouncil legge automaticamente eventi, invitati e adesioni (controllo ogni 12 secondi). Le risposte Available/Confirmed/Signedup sono disponibili; gli altri non vengono marcati presenti.
-- I nuovi invitati vengono inseriti come **DPS provvisori**: correggi Main e Off Spec nella pagina Membri.
-- I roster confermati o conclusi non vengono toccati. Se due eventi raid coincidono nella stessa data, la sincronizzazione li salta per evitare mescolamenti.
-- L'integrazione addon è sperimentale e non è stata verificata sul tuo client reale; potrebbe richiedere regolazioni per la lettura delle liste degli invitati.
-- L'archivio Supabase in questo momento è vuoto: per **ripartire da zero** scegli **Usa dati cloud** invece di importare il vecchio localStorage.
+## Importazione calendario Guilds of WoW (v0.8.0 beta)
+
+**Non serve nessun addon in gioco** per leggere gli eventi e gli RSVP che i membri hanno già registrato sul sito Guilds of WoW. Questa integrazione legge le API ufficiali GoW, non il calendario interno di WoW.
+
+1. Sul sito Guilds of WoW, apri la gestione delle API e genera una **API Key standard**. Non serve la Management API Key per gli eventi futuri.
+2. Avvia WarCouncil; nella pagina Gestione raid, inserisci la chiave nel campo **API Key GoW** e clicca **Collega API**. La chiave viene cifrata localmente tramite il sistema operativo e non viene inviata a Supabase o caricata sul repository.
+3. Accedi all'archivio Supabase e scegli **Usa dati cloud** per partire da zero.
+4. Clicca **Sincronizza ora** oppure lascia WarCouncil aperto: il controllo automatico avviene ogni 15 minuti. Una lettura include la lista eventi e fino a quattro dettagli, per rispettare il limite minimo di 6 richieste/minuto previsto dai piani Guilds of WoW.
+
+API utilizzate (Bearer token):
+- `https://api.guildsofwow.com/event/list`
+- `https://api.guildsofwow.com/event/detail/{refId}`
+
+La sincronizzazione crea/aggiorna bozze di raid non confermate e registra le disponibilità dei personaggi (1 = Attending; 2 = Tentative, non disponibile; 3 = Declined, non disponibile). I membri nuovi diventano **DPS provvisori**, da correggere una volta in Membri. I roster confermati o conclusi non vengono mai sovrascritti. La chiave GoW resta sul PC che esegue il client.
+
+**Limiti:** l'API di Guilds of WoW richiede una chiave e gli eventi devono esistere già nel calendario del sito. Non importa eventi presenti esclusivamente nel calendario interno di WoW se non sono sincronizzati con Guilds of WoW. L'API documenta endpoint e tipi di presenza, ma non pubblica qui un esempio completo del payload JSON; la v0.8.0 è pertanto in beta e la mappatura va verificata sulla prima risposta autenticata. In caso di struttura non riconosciuta l'app segnala l'errore e non modifica i roster.
+
+L'integrazione precedente tramite `WarCouncilCalendar` non è più attiva nell'app. I vecchi file addon restano nel repository a solo scopo storico e non vanno installati per questa funzionalità.

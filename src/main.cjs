@@ -1,7 +1,7 @@
 const path = require('node:path');
 const { app, BrowserWindow, Menu, session, dialog, ipcMain } = require('electron');
-const { installCalendarBridge } = require('./calendar-bridge.cjs');
-let calendarBridge;
+const { installGoWBridge } = require('./gow-bridge.cjs');
+let gowBridge;
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -20,7 +20,7 @@ function createWindow() {
   });
 
   window.setMenuBarVisibility(false);
-  calendarBridge.attachWindow(window);
+  gowBridge.attachWindow(window);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   return window.loadFile(path.join(__dirname, 'index.html'));
@@ -34,7 +34,7 @@ function openWindow() {
 }
 
 app.whenReady().then(() => {
-  calendarBridge = installCalendarBridge({ app, ipcMain, dialog, getWindow: () => BrowserWindow.getAllWindows()[0] });
+  gowBridge = installGoWBridge({ app, ipcMain, getWindow: () => BrowserWindow.getAllWindows()[0] });
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);

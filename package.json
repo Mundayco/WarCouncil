@@ -1,13 +1,13 @@
 {
   "name": "warcouncil",
   "productName": "WarCouncil",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Gestionale dei roster raid per WoW Forever",
   "main": "src/main.cjs",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/selection.js && node --check src/member-management.js && node --check src/roster.js && node --check src/cloud-api.js && node --check src/cloud-ui.js && node --check src/calendar-bridge.cjs && node --check src/calendar-import.js && node --check src/calendar-ui.js",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/selection.js && node --check src/member-management.js && node --check src/roster.js && node --check src/cloud-api.js && node --check src/cloud-ui.js && node --check src/calendar-import.js && node --check src/gow-api.cjs && node --check src/gow-bridge.cjs && node --check src/gow-ui.js",
     "test": "node --test test/*.test.cjs"
   },
   "engines": {
