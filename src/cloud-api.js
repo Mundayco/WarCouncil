@@ -95,9 +95,6 @@
     async listGuilds() {
       return this.api('/rest/v1/warcouncil_guilds?select=id,name,owner_id&order=created_at.asc');
     }
-    async createGuild(name) {
-      return this.api('/rest/v1/rpc/warcouncil_create_guild', { method: 'POST', body: { p_name: name } });
-    }
     async addOfficer(guildId, email) {
       if (!validGuild(guildId)) throw new Error('Identificativo gilda non valido.');
       return this.api('/rest/v1/rpc/warcouncil_add_officer', {

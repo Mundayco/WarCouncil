@@ -77,7 +77,7 @@
     localStorage.removeItem(pendingKey(id));
     $('cloud-preview').hidden = true;
     $('cloud-active').hidden = false;
-    connected(guilds.find(g => g.id === id)?.name || 'Gilda');
+    connected('WarCouncil');
     pollTimer = setInterval(() => { if (!active) return; if (dirty) void flush(); else void poll(); }, 12000);
   }
   function changed() {
@@ -85,7 +85,7 @@
     changeId++;
     dirty = true;
     localStorage.setItem(pendingKey(guildId), JSON.stringify({ revision, state: store.snapshot() }));
-    connected(guilds.find(g => g.id === guildId)?.name || 'Gilda');
+    connected('WarCouncil');
     clearTimeout(saveTimer);
     if (!conflict) saveTimer = setTimeout(() => { void flush(); }, 650);
   }
@@ -104,13 +104,13 @@
       } else {
         localStorage.setItem(pendingKey(guildId), JSON.stringify({ revision, state: store.snapshot() }));
       }
-      connected(guilds.find(g => g.id === guildId)?.name || 'Gilda');
+      connected('WarCouncil');
     } catch (error) {
       if (errorText(error).includes('REVISION_CONFLICT')) {
         conflict = true;
-        message('Un altro Officer ha modificato la gilda. La tua copia è salvata localmente: scegli «Rileggi cloud» per ripartire dalla versione aggiornata.', true);
+        message('Un altro Officer ha modificato il roster. La tua copia è salvata localmente: scegli «Rileggi cloud» per ripartire dalla versione aggiornata.', true);
       } else message('Sincronizzazione in sospeso: ' + errorText(error), true);
-      connected(guilds.find(g => g.id === guildId)?.name || 'Gilda');
+      connected('WarCouncil');
     } finally {
       saving = false;
       if (dirty && !conflict && at !== changeId) saveTimer = setTimeout(() => { void flush(); }, 200);
@@ -127,25 +127,13 @@
         revision = Number(remote.revision);
         store.replace(remote.state, guildCacheKey(guildId));
         message('Roster aggiornato da un altro Officer.');
-        connected(guilds.find(g => g.id === guildId)?.name || 'Gilda');
+        connected('WarCouncil');
       }
     } catch (error) { setStatus('☁ Connessione da verificare', 'pending'); }
   }
-  function showGuilds() {
-    const select = $('cloud-guilds');
-    select.replaceChildren();
-    for (const guild of guilds) {
-      const option = document.createElement('option');
-      option.value = guild.id;
-      option.textContent = guild.name;
-      select.append(option);
-    }
-    $('cloud-no-guilds').hidden = guilds.length > 0;
-    $('cloud-selection').hidden = guilds.length === 0;
-  }
   async function loadGuildPreview() {
-    const id = $('cloud-guilds').value;
-    if (!id) throw new Error('Seleziona una gilda.');
+    const id = guilds[0]?.id;
+    if (!id) throw new Error('Questo account non ha accesso all’archivio roster.');
     if (saving) throw new Error('Attendi il completamento del salvataggio prima di cambiare gilda.');
     if (dirty && !window.confirm('Hai modifiche locali non sincronizzate. Cambiare gilda non le invierà al cloud. Continuare?')) return;
     preview = await api.snapshot(id);
@@ -161,7 +149,7 @@
     message('Scegli quale copia usare. Non viene importato nulla automaticamente.');
   }
   async function useCloud() {
-    if (!preview || !requested) throw new Error('Seleziona prima una gilda.');
+    if (!preview || !requested) throw new Error('Archivio raid non disponibile.');
     if (saving) throw new Error('Attendi il completamento del salvataggio.');
     if (active && (dirty || conflict)) {
       if (!window.confirm('La copia corrente contiene modifiche non sincronizzate. Salvo un backup e carico il cloud?')) return;
@@ -171,7 +159,7 @@
     message('Dati cloud caricati e sincronizzazione attiva.');
   }
   async function upload(stateToSend, confirmOverwrite) {
-    if (!preview || !requested) throw new Error('Seleziona prima una gilda.');
+    if (!preview || !requested) throw new Error('Archivio raid non disponibile.');
     if (saving) throw new Error('Attendi il completamento del salvataggio.');
     if (!hasData(stateToSend)) throw new Error('Nessun dato locale da importare.');
     if (hasData(preview.state) && !window.confirm(confirmOverwrite)) return;
@@ -214,30 +202,21 @@
     const email = await api.login($('cloud-email').value, $('cloud-password').value);
     $('cloud-password').value = '';
     guilds = await api.listGuilds();
+    if (guilds.length !== 1) throw new Error('L’account non è autorizzato all’archivio WarCouncil. Contatta il responsabile.');
     showAuthed(email);
-    showGuilds();
-    message(guilds.length ? 'Seleziona la gilda e scegli la copia da caricare.' : 'Crea la tua prima gilda.');
-  }); });
-  $('cloud-create').addEventListener('click', () => void guarded(async () => {
-    const name = $('cloud-new-guild').value.trim();
-    if (name.length < 2) throw new Error('Inserisci il nome della gilda.');
-    const id = await api.createGuild(name);
-    guilds = await api.listGuilds();
-    showGuilds();
-    $('cloud-guilds').value = id;
     await loadGuildPreview();
-  }));
-  $('cloud-select').addEventListener('click', () => void guarded(loadGuildPreview));
+    message('Archivio raid pronto. Scegli se utilizzare i dati cloud o importare quelli locali.');
+  }); });
   $('cloud-use').addEventListener('click', () => void guarded(useCloud));
   $('cloud-import').addEventListener('click', () => void guarded(() => upload(localSource(),
-    'La gilda cloud contiene già dati. Importare questa copia locale sovrascriverà il roster cloud di tutti gli Officer. Continuare?')));
+    'L’archivio cloud contiene già dati. Importare questa copia locale sovrascriverà il roster cloud di tutti gli Officer. Continuare?')));
   $('cloud-restore').addEventListener('click', () => void guarded(async () => {
     const data = pendingSource(requested);
     if (!data || !data.state) throw new Error('Nessuna bozza trovata.');
     await upload(data.state, 'La bozza locale sovrascriverà il roster cloud. Continuare?');
   }));
   $('cloud-refresh').addEventListener('click', () => void guarded(async () => {
-    if (!active) throw new Error('Nessuna gilda collegata.');
+    if (!active) throw new Error('Nessun archivio raid collegato.');
     if (dirty || conflict) {
       if (!window.confirm('Le tue modifiche saranno conservate in un backup locale, poi verrà caricata la versione cloud. Continuare?')) return;
       backup(guildId, store.snapshot());
@@ -248,7 +227,8 @@
     message('Versione cloud aggiornata.');
   }));
   $('cloud-officer-add').addEventListener('click', () => void guarded(async () => {
-    const id = $('cloud-guilds').value;
+    const id = guilds[0]?.id;
+    if (!id) throw new Error('Archivio raid non autorizzato.');
     await api.addOfficer(id, $('cloud-officer-email').value.trim());
     message('Officer aggiunto. Deve accedere usando il proprio account Supabase Auth.');
     $('cloud-officer-email').value = '';

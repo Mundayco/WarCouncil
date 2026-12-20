@@ -1,4 +1,4 @@
-# WarCouncil v0.6.1
+# WarCouncil v0.6.2
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
@@ -84,37 +84,23 @@ npm run check
 
 I membri già registrati nella versione precedente vengono importati come **DPS**, perché non avevano un ruolo registrato: controlla e correggi i Tank e gli Healer prima di generare nuovi roster. I dati precedenti rimangono nel `localStorage` dell'applicazione.
 
-## Supabase (v0.6.0) — sincronizzazione tra Officer
+## Supabase — un unico archivio di roster (v0.6.2)
 
-La v0.6.0 aggiunge la sincronizzazione cloud **opzionale**. WarCouncil resta utilizzabile offline senza login. In modalità cloud conserva i campi esistenti: membri, Main Spec, Off Spec, titolari, priorità DPS, disponibilità, roster e storico.
+WarCouncil gestisce **una gilda già esistente in World of Warcraft Forever**. Non crea alcuna gilda nel gioco, e non permette più di creare o selezionare nuove gilde dal client. Il database WarCouncil contiene un solo archivio condiviso per membri, Main Spec, Off Spec, disponibilità, roster, punteggi e storico.
 
-### Prima configurazione (una sola volta per progetto Supabase)
+### Prima connessione
+1. Il progetto Supabase WarCouncil è predisposto e i dati di connessione pubblici sono già compilati nel client.
+2. Il responsabile deve disporre di un account in Supabase → Authentication → Users. Un account già presente è stato associato come titolare dell'archivio durante la migrazione.
+3. Dalla sidebar apri **Supabase / Officer** e accedi con email e password. L'app trova l'unico archivio autorizzato senza chiedere un nome gilda.
+4. Scegli **Importa dati locali** per trasferire esplicitamente i roster esistenti, oppure **Usa dati cloud** per partire dall'archivio remoto. Nessun dato locale viene importato in automatico.
+5. Gli altri Officer devono prima avere un account Supabase Auth. Il responsabile li autorizza dall'app inserendo l'email. Tutti usano lo stesso archivio.
 
-1. Crea un progetto Supabase (si consiglia un progetto separato) dalla [dashboard Supabase](https://supabase.com/dashboard).
-2. Apri **SQL Editor**, copia e avvia tutto il file `supabase/migrations/20261220000000_warcouncil.sql` (crea le tabelle, i criteri RLS e le funzioni RPC).
-3. Vai in **Authentication → Users** e crea l'utente proprietario con email e password, confermandone l'indirizzo se richiesto. Per gli altri Officer crea prima i rispettivi utenti Auth.
-4. In **Project Settings → API Keys** (oppure nel pannello **Connect** del progetto), recupera la **Project URL** e la **publishable key** (`sb_publishable_...`) o la vecchia `anon` key. **Non utilizzare mai una service_role o secret key nell'app Electron.**
-5. Avvia WarCouncil; dalla sidebar fai clic su **Supabase / Officer**. Inserisci URL e chiave pubblica, salva e accedi.
-6. Se sei il primo Officer, crea la gilda e selezionala. Se la tua installazione ha già membri e raid locali, premi **Importa dati locali**; altrimenti scegli **Usa dati cloud**. La migrazione **non** parte automaticamente.
-7. Per autorizzare altri Officer, crea i loro utenti in Authentication → Users, poi dall'account proprietario usa **Autorizza Officer** con la loro email. Gli Officer entrano con le proprie credenziali e selezionano la stessa gilda.
+### Sicurezza e sincronizzazione
+- Accesso tramite Supabase Auth, autorizzazioni per account salvate nel database e Row Level Security su tutte le tabelle.
+- Scrittura tramite RPC condizionata alla revisione corrente, per impedire sovrascritture concorrenti; gli aggiornamenti degli altri Officer vengono controllati periodicamente.
+- Le credenziali di login non vengono salvate dall'app. Solo URL e publishable key sono conservate localmente. **Non usare mai service_role o secret key nel client.**
+- I vecchi dati `localStorage` vengono mantenuti e l'importazione è esplicita, con conferma se esistono già dati cloud.
+- Il database usa internamente la tabella legacy `warcouncil_guilds` come identificatore dell'unico archivio, ma non offre più la RPC `warcouncil_create_guild` e impedisce la presenza di più archivi.
 
-### Funzionamento e sicurezza
-
-- La password e i token di sessione rimangono in memoria e non vengono salvati su disco. Gli Officer devono effettuare il login a ogni nuovo avvio. In locale si salvano solo URL e **chiave pubblica** del progetto.
-- Il database applica **Row Level Security**: ogni Officer autenticato può vedere solamente le gilde alle quali è stato autorizzato. Scritture consentite solo tramite le RPC protette. Nessun segreto di amministrazione è presente nel codice.
-- La modifica del roster viene sincronizzata automaticamente dopo un breve intervallo; le modifiche degli altri Officer vengono ricontrollate ogni 12 secondi. È **polling**, non Supabase Realtime WebSocket.
-- Ogni salvataggio cloud include la revisione precedentemente letta: se un altro Officer ha modificato gli stessi dati, la scrittura viene rifiutata. L'app mostra un **conflitto**, conserva la copia locale e richiede un intervento esplicito, senza sovrascrivere i dati condivisi.
-- La chiave di salvataggio locale originale `warcouncil-rosters-v1` resta invariata. Le copie di ogni gilda cloud sono separate per ID. Le modifiche in sospeso hanno una cache locale separata, recuperabile dalla finestra Supabase.
-- Una connessione Internet è necessaria per sincronizzare. Se Supabase non è configurato o non raggiungibile, WarCouncil continua a funzionare con la propria copia locale; gli aggiornamenti non ancora inviati restano segnalati.
-
-### Limiti noti
-
-- L'integrazione richiede l'esecuzione **manuale** della migration SQL sul progetto scelto. Aggiungere solo il codice su GitHub non installa il database remoto.
-- Più Officer che modificano contemporaneamente la stessa gilda possono generare conflitti. Per ora il recupero è manuale e non esiste un sistema automatico di merge delle modifiche.
-- L'accesso rimane attivo soltanto durante la sessione dell'app. Non esiste un sistema di self-registration: gli utenti vengono creati nella dashboard Supabase, dall'amministratore del progetto.
-
-### Progetto della gilda predisposto (20/12/2026)
-
-Il progetto Supabase WarCouncil (`https://dqdiswzstbfjvsfbqqrg.supabase.co`) è stato creato ed è operativo. Lo schema iniziale, le policy RLS e le funzioni RPC sono state applicate e verificate tramite la migrazione remota `warcouncil_initial_schema`. La URL e una **publishable key** (pubblica, non amministrativa) sono precompilate nel client; la configurazione può essere cambiata dalla finestra Supabase.
-
-**Per completare il primo accesso:** crea un account in Supabase → Authentication → Users, accedi da WarCouncil e crea la gilda; puoi quindi importare esplicitamente i dati dal salvataggio locale. Non sono stati creati utenti o importati roster automaticamente, per evitare di inventare credenziali o sovrascrivere dati.
+### Migrazioni
+La migrazione iniziale è `supabase/migrations/20261220000000_warcouncil.sql`. La migrazione successiva, `supabase/migrations/20261220161500_warcouncil_single_workspace.sql`, crea un archivio singolo collegato all'unico account Auth già presente e rimuove la possibilità di crearne altri. Sul progetto WarCouncil entrambe le migrazioni sono già applicate.

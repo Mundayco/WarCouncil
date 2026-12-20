@@ -35,7 +35,7 @@
         <p id="cloud-status" role="status" data-mode="local">Salvataggio locale</p>
         <button id="cloud-open" class="btn btn-gold-outline" type="button">☁ Supabase / Officer</button>
       </div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.6.1</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.6.2</strong></div>
     </aside>
 
     <div class="app-main">
@@ -187,13 +187,13 @@
   </dialog>
   <dialog id="cloud-dialog" class="cloud-dialog" aria-labelledby="cloud-title">
     <div class="cloud-dialog-head"><h2 id="cloud-title">☁ Sincronizzazione Supabase</h2><button id="cloud-close" type="button" class="btn btn-muted">Chiudi</button></div>
-    <p class="cloud-explanation">Condividi membri, disponibilità e raid tra gli Officer. Il salvataggio locale originale non viene cancellato.</p>
+    <p class="cloud-explanation">Un unico archivio per i roster della tua gilda già esistente su WoW. Condividi membri, disponibilità e raid tra gli Officer senza creare nuove gilde. I dati locali restano intatti.</p>
     <form id="cloud-config" class="cloud-config-form">
       <h3>1 · Progetto WarCouncil preconfigurato</h3>
       <label>Project URL <input id="cloud-url" type="url" required placeholder="https://abcdef.supabase.co" autocomplete="url"></label>
       <label>Publishable / anon key <input id="cloud-key" type="text" required placeholder="sb_publishable_..." autocomplete="off" spellcheck="false"></label>
       <button class="btn btn-gold-outline" type="submit">Salva configurazione</button>
-      <p class="cloud-help">Il progetto WarCouncil è già predisposto sul cloud. Puoi cambiare URL e chiave pubblica se vuoi usare un altro progetto. Non inserire mai secret key o service_role.</p>
+      <p class="cloud-help">La connessione al database WarCouncil è già impostata. La configurazione è modificabile solo per esigenze tecniche: non creare altri progetti o archivi. Non utilizzare chiavi segrete.</p>
     </form>
     <form id="cloud-login" class="cloud-config-form">
       <h3>2 · Accedi come Officer</h3>
@@ -204,15 +204,8 @@
     </form>
     <div id="cloud-authenticated" hidden>
       <p class="cloud-user">Connesso come <strong id="cloud-user"></strong> <button id="cloud-logout" class="btn btn-muted" type="button">Esci</button></p>
-      <div class="cloud-config-form">
-        <h3>3 · Seleziona la gilda</h3>
-        <p id="cloud-no-guilds" class="cloud-help">Non appartieni ancora a nessuna gilda. Crea la prima qui sotto.</p>
-        <div id="cloud-selection" hidden><label>Gilda <select id="cloud-guilds"></select></label><button id="cloud-select" class="btn btn-gold-outline" type="button">Apri gilda</button></div>
-        <label>Nuova gilda <input id="cloud-new-guild" maxlength="80" placeholder="Nome della gilda"></label>
-        <button id="cloud-create" class="btn btn-muted" type="button">Crea nuova gilda</button>
-      </div>
       <div id="cloud-preview" class="cloud-config-form" hidden>
-        <h3>4 · Scegli i dati</h3>
+        <h3>3 · Archivio raid</h3>
         <p id="cloud-summary" class="cloud-help"></p>
         <div class="cloud-actions">
           <button id="cloud-use" type="button" class="btn btn-gold">Usa dati cloud</button>
@@ -226,7 +219,7 @@
         <button id="cloud-refresh" class="btn btn-gold-outline" type="button">Rileggi cloud / risolvi conflitto</button>
       </div>
       <div class="cloud-config-form">
-        <h3>Invita un Officer (solo proprietario)</h3>
+        <h3>Accesso altri Officer (solo responsabile)</h3>
         <label>Email già registrata in Supabase Auth <input id="cloud-officer-email" type="email" placeholder="officer@example.com"></label>
         <button id="cloud-officer-add" type="button" class="btn btn-muted">Autorizza Officer</button>
       </div>
