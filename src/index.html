@@ -11,6 +11,8 @@
   <script src="cloud-api.js" defer></script>
   <script src="roster.js" defer></script>
   <script src="cloud-ui.js" defer></script>
+  <script src="calendar-import.js" defer></script>
+  <script src="calendar-ui.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -35,7 +37,7 @@
         <p id="cloud-status" role="status" data-mode="local">Salvataggio locale</p>
         <button id="cloud-open" class="btn btn-gold-outline" type="button">☁ Supabase / Officer</button>
       </div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.6.2</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.7.0</strong></div>
     </aside>
 
     <div class="app-main">
@@ -47,6 +49,7 @@
 
       <main class="page-container">
         <section id="raid-view" class="view" aria-label="Gestione raid">
+          <section class="panel wow-calendar-panel" aria-label="Calendario di World of Warcraft"><h2>Calendario WoW Forever</h2><p id="wow-calendar-status" role="status">Collega il file esportato dall’addon WarCouncilCalendar. Le iscrizioni vengono sincronizzate dopo /reload o logout dal gioco.</p><button id="wow-calendar-choose" type="button" class="btn btn-gold-outline">Collega calendario WoW</button></section>
           <section class="raid-toolbar panel" aria-label="Configurazione raid">
             <div class="toolbar-field"><label for="date">Data del raid</label><input id="date" type="date" required></div>
             <div class="toolbar-field"><label for="size">Formato</label><select id="size"><option value="10">10 giocatori</option><option value="20" selected>20 giocatori</option><option value="40">40 giocatori</option></select></div>

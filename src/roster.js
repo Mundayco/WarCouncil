@@ -83,6 +83,15 @@ function normalizeMembers(raw) {
 window.WarCouncilStore = {
   snapshot: () => JSON.parse(JSON.stringify(state)),
   setSaveHandler: handler => { saveHandler = handler; },
+  applyCalendarSnapshot(next) {
+    if (!next || !Array.isArray(next.members) || !next.raids || typeof next.raids !== 'object' || Array.isArray(next.raids)) throw new Error('Dati calendario non validi.');
+    state.members = normalizeMembers(next.members);
+    state.raids = JSON.parse(JSON.stringify(next.raids));
+    save();
+    renderMembers();
+    renderRaid();
+    renderHistory();
+  },
   replace(next, storage = storageKey) {
     if (!next || !Array.isArray(next.members) || !next.raids || typeof next.raids !== 'object' || Array.isArray(next.raids)) {
       throw new Error('Dati di gilda non validi.');

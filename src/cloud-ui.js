@@ -77,6 +77,7 @@
     localStorage.removeItem(pendingKey(id));
     $('cloud-preview').hidden = true;
     $('cloud-active').hidden = false;
+    window.dispatchEvent(new Event('warcouncil:cloud-ready'));
     connected('WarCouncil');
     pollTimer = setInterval(() => { if (!active) return; if (dirty) void flush(); else void poll(); }, 12000);
   }

@@ -1,4 +1,4 @@
-# WarCouncil v0.6.2
+# WarCouncil v0.7.0
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
@@ -104,3 +104,14 @@ WarCouncil gestisce **una gilda già esistente in World of Warcraft Forever**. N
 
 ### Migrazioni
 La migrazione iniziale è `supabase/migrations/20261220000000_warcouncil.sql`. La migrazione successiva, `supabase/migrations/20261220161500_warcouncil_single_workspace.sql`, crea un archivio singolo collegato all'unico account Auth già presente e rimuove la possibilità di crearne altri. Sul progetto WarCouncil entrambe le migrazioni sono già applicate.
+
+## Importazione calendario WoW Forever (beta)
+- Un addon WoW opzionale in `addons/WarCouncilCalendar` legge soltanto gli eventi raid dal calendario in gioco.
+- Copia la cartella `WarCouncilCalendar` in `World of Warcraft/_forever_/Interface/AddOns/`, avvia WoW e abilita l'addon.
+- Con `/reload` oppure al logout il client scrive `WTF/Account/<account>/SavedVariables/WarCouncilCalendar.lua`. **Non è tempo reale in sessione.**
+- In WarCouncil premi **Collega calendario WoW**, scegli il file una volta e accedi all'archivio **Supabase**.
+- A ogni aggiornamento del file WarCouncil legge automaticamente eventi, invitati e adesioni (controllo ogni 12 secondi). Le risposte Available/Confirmed/Signedup sono disponibili; gli altri non vengono marcati presenti.
+- I nuovi invitati vengono inseriti come **DPS provvisori**: correggi Main e Off Spec nella pagina Membri.
+- I roster confermati o conclusi non vengono toccati. Se due eventi raid coincidono nella stessa data, la sincronizzazione li salta per evitare mescolamenti.
+- L'integrazione addon è sperimentale e non è stata verificata sul tuo client reale; potrebbe richiedere regolazioni per la lettura delle liste degli invitati.
+- L'archivio Supabase in questo momento è vuoto: per **ripartire da zero** scegli **Usa dati cloud** invece di importare il vecchio localStorage.

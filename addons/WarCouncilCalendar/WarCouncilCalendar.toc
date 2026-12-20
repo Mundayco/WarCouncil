@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: WarCouncil Calendar Bridge
+## Notes: Esporta automaticamente le adesioni al calendario dei raid WoW Forever (sola lettura).
+## Author: WarCouncil
+## Version: 0.1.0
+## SavedVariables: WarCouncilCalendarExport
+WarCouncilCalendar.lua

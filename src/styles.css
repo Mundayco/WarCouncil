@@ -347,3 +347,9 @@ h2 { font-size:17px; letter-spacing:-.3px; margin:0; color:#f0f0ef; }
 .cloud-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .cloud-feedback { min-height:18px; font-size:12px; color:#9bd9ab; margin-bottom:0; line-height:1.5; }
 .cloud-feedback.error { color:#ffaaaa; }
+
+/* Native game calendar import status. */
+.wow-calendar-panel { margin-bottom:14px; padding:15px 19px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
+.wow-calendar-panel h2 { font-size:15px; color:#f0bf74; margin:0; }
+.wow-calendar-panel p { margin:0; flex:1 1 400px; line-height:1.55; font-size:12px; color:#c9d4db; }
+.wow-calendar-panel p.error { color:#ffa49c; }
