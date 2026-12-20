@@ -190,6 +190,23 @@
     message('Disconnesso. I dati precedenti sono disponibili in modalità locale.');
   }
 
+  $('local-reset').addEventListener('click', () => {
+    if (active) {
+      window.alert('Stai utilizzando il cloud. Per cancellare solo i dati salvati su questo PC, premi Esci dalla finestra Supabase, poi riprova. L’archivio cloud non verrà modificato.');
+      return;
+    }
+    if (!window.confirm('ELIMINARE TUTTI I DATI LOCALI di WarCouncil su questo PC? Verranno cancellati membri, raid, punti, copie cache, bozze e backup locali. Supabase e la chiave Guilds of WoW resteranno invariati. Questa operazione non si può annullare.')) return;
+    try {
+      const removed = window.WarCouncilLocalReset.purge(localStorage);
+      store.replace({ members: [], raids: {} }, oldLocalKey);
+      $('cloud-import').disabled = true;
+      $('cloud-restore').hidden = true;
+      setStatus('Archivio locale azzerato', 'local');
+      window.alert('Dati locali eliminati (' + removed.length + ' archivi). Membri, punteggi, disponibilità e storico ora sono vuoti. Accedi a Supabase e scegli «Usa dati cloud» senza importare i dati locali.');
+    } catch (error) {
+      window.alert('Impossibile azzerare i dati locali: ' + errorText(error));
+    }
+  });
   $('cloud-open').addEventListener('click', () => $('cloud-dialog').showModal());
   $('cloud-close').addEventListener('click', () => $('cloud-dialog').close());
   $('cloud-config').addEventListener('submit', event => { event.preventDefault(); void guarded(async () => {

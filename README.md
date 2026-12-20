@@ -1,4 +1,4 @@
-# WarCouncil v0.8.1
+# WarCouncil v0.8.2
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
@@ -127,3 +127,11 @@ L'integrazione precedente tramite `WarCouncilCalendar` non è più attiva nell'a
 ### Gestione limiti API GoW (v0.8.1)
 
 Guilds of WoW applica rate limit per tier (6 richieste/minuto per Tier 1, 30 per Tier 2, 60 per Tier 3 ecc.). La connessione usa soltanto HTTP GET, richieste eventi scaglionate di 12 secondi, e un blocco temporaneo dopo HTTP 429 che rispetta `Retry-After` oppure imposta un minimo di 90 secondi. Le risposte 429 non modificano l'archivio roster; l'app mostra un messaggio leggibile senza rilanciare immediatamente richieste. Se altri programmi condividono la stessa quota API, la limitazione può comunque ripresentarsi.
+
+## Ripartire da zero: eliminazione dei dati locali (v0.8.2)
+
+Il pannello laterale ha un pulsante **Azzera dati locali**. Per motivi di sicurezza il reset è **esplicito**, non avviene automaticamente aggiornando l'app: anche altri Officer potrebbero conservare dati propri. Chiudi la modalità cloud (se attiva), clicca il pulsante e conferma l'eliminazione. La schermata Membri si svuota immediatamente.
+
+Vengono eliminati solo `warcouncil-rosters-v1`, le cache cloud `warcouncil-cloud-cache-*`, le bozze `warcouncil-cloud-pending-*` e i backup locali `warcouncil-backup-*`. Il programma riscrive il solo salvataggio locale come `{\"members\":[],\"raids\":{}}`. Non viene toccato il database remoto, né la configurazione Supabase `warcouncil-cloud-config-v1`, né la API key Guilds of WoW cifrata nel sistema operativo.
+
+Sul progetto Supabase WarCouncil, al momento dell'intervento, l'archivio remoto risultava già vuoto (0 membri, 0 raid). Dopo aver svuotato il locale, accedi a Supabase e seleziona **Usa dati cloud**; non selezionare **Importa dati locali**. Un successivo aggiornamento GoW potrebbe aggiungere nuovamente i personaggi presenti negli eventi futuri: si tratta di una nuova importazione, non di vecchi dati locali.
