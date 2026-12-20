@@ -67,6 +67,13 @@
       Array.isArray(raid[key]) && raid[key].some(value => value === name && value !== oldName)))) {
       return { ok: false, reason: 'historical-duplicate' };
     }
+    // Remember the previous spelling so calendar imports (Guilds of WoW) keep
+    // matching this character instead of re-creating the old name.
+    const fold = value => value.toLocaleLowerCase('it');
+    const aliases = (Array.isArray(member.aliases) ? member.aliases : []).filter(alias => fold(alias) !== fold(name));
+    if (fold(oldName) !== fold(name) && !aliases.some(alias => fold(alias) === fold(oldName))) aliases.push(oldName);
+    if (aliases.length) member.aliases = aliases.slice(-10);
+    else delete member.aliases;
     member.name = name;
     for (const raid of Object.values(state.raids)) {
       for (const key of ['available', 'selected', 'attended']) {

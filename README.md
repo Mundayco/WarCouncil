@@ -1,137 +1,91 @@
-# WarCouncil v0.8.2
+# WarCouncil v0.9.0
 
-Gestione desktop dei roster per i raid di WoW Forever (Electron).
+Gestionale desktop (Electron) dei roster raid per una gilda di WoW Forever: disponibilità, composizione per ruolo, rotazione dei DPS a punti, presenze e storico. Gli eventi e gli RSVP arrivano da **Guilds of WoW**, e il roster si può condividere fra gli Officer tramite **Supabase**.
 
-## Nuove funzioni v0.5.0
+## Avvio
 
-- **Modifica nome** in Membri gilda: il pulsante apre una finestra di modifica. Il nome viene aggiornato in membri, disponibilità, roster, presenze e storico senza perdere i punteggi. I nomi duplicati o vuoti non sono ammessi.
-- **Main Spec / Off Spec**: al nuovo membro o modificando uno esistente puoi specificare un secondo ruolo (oppure Nessuna). La Off Spec non può coincidere con il ruolo principale.
-- **Composizione intelligente**: prima si cercano Tank e Healer di ruolo principale, rispettando i titolari. Solo in caso di carenza il software utilizza i personaggi con Off Spec Tank o Healer. Nessun personaggio viene selezionato due volte; l'assegnazione Off Spec è indicata sul roster e nello storico.
-- **Modifica manuale**: puoi spostare un giocatore in Off Spec fra i Tank o gli Healer, oppure riportarlo nelle riserve, finché il roster non è confermato. La Off Spec DPS rimane informativa e non viene utilizzata automaticamente per completare il ruolo DPS.
-- Il salvataggio locale conserva la stessa chiave `warcouncil-rosters-v1` delle versioni precedenti: i vecchi membri senza Off Spec vengono importati con `Nessuna`.
+Servono Node.js 22+ e npm.
 
+```sh
+npm install
+npm start        # avvia l'app
+npm test         # test automatici (node:test)
+npm run check    # controllo sintassi di tutti i sorgenti
+```
 
-## Rimozione membri (v0.4.1)
+## Come si usa
 
-- **Membri gilda → Rimuovi** elimina il personaggio dall'anagrafica dopo conferma esplicita, togliendolo da disponibilità e bozze non confermate. I raid conclusi, le presenze storiche e la composizione originaria per ruolo sono mantenuti.
-- Se il giocatore figura in un raid **confermato ma non concluso**, la cancellazione è bloccata: riapri prima quel roster.
-- **Gestione raid → − Rimuovi** sposta soltanto il personaggio tra le riserve del raid selezionato. **+ Aggiungi** permette di reinserirlo, rispettando la capienza del ruolo. Il giocatore rimane in gilda.
-
-## Navigazione a tre schermate (v0.4.0)
-
-La sidebar apre ora **tre pagine distinte**, senza cambiare la posizione del salvataggio locale:
-
-- **Gestione raid** — data, formato 10/20/40, disponibilità, roster per ruolo, riserve, conferma e presenze effettive. Non mostra più l'anagrafica nella stessa pagina.
-- **Membri della gilda** — ricerca, filtri, aggiunta, ruolo, titolari fissi, punti e classifica di priorità dei DPS.
-- **Storico** — date, formato, stato dei raid, composizione, partecipanti e presenze effettive; il pulsante **Apri roster** torna alla gestione raid sulla data scelta.
-
-La barra laterale evidenzia sempre la pagina aperta. I dati della v0.3.0 continuano a essere disponibili senza migrazioni (`warcouncil-rosters-v1`).
-
-## Interfaccia Raid Leader
-
-La versione 0.3.0 aveva introdotto un nuovo layout dark fantasy con barra laterale, configurazione del raid, pannelli distinti per Tank/Healer/DPS, ricerca e filtro dei membri, schede Disponibilità e Punteggi, storico dei raid. Il menu predefinito di Electron è disabilitato.
-
-Per creare il roster: apri **Gestione raid**, scegli data e formato, entra nella scheda **Disponibilità**, spunta i personaggi presenti e seleziona **Genera roster**. Dal pannello **Roster raid** puoi spostare manualmente i giocatori tra selezionati e riserve, senza superare i posti del loro ruolo. Conferma il gruppo solo quando la composizione è completa. A raid terminato registra le presenze nella sezione dedicata e concludi la serata per aggiornare i punteggi.
-
-Le schermate **Membri gilda** e **Storico** sono ora pagine autonome accessibili dalla sidebar.
-
-## Funzionamento
-
-1. Registra ogni personaggio e assegnagli un ruolo: **Tank**, **Healer** o **DPS**. Le classi non incidono sulla selezione.
-2. Indica quali Tank e Healer sono **titolari fissi**. Fra i titolari, il campo *Precedenza* stabilisce chi entra se i posti sono inferiori al numero dei titolari; le riserve entrano soltanto quando mancano titolari disponibili.
-3. Il giorno prima del raid, scegli la data, il formato (10/20/40) e marca i personaggi disponibili.
-4. Fai generare il roster. I DPS vengono selezionati per punteggio decrescente; a parità, precede chi ha meno partecipazioni effettive registrate e poi l'ordine alfabetico.
-5. Modifica manualmente i partecipanti disponibili prima di confermare. Non puoi confermare un roster incompleto o che non rispetta la composizione richiesta.
-6. Dopo il raid, spunta chi ha **effettivamente partecipato**, comprese eventuali riserve. Concludi il raid per applicare la rotazione ai DPS una sola volta.
-
-## Composizione dei raid
+### Gestione raid
+1. **Prossimi raid** elenca i raid futuri (importati da GoW o creati a mano) e quelli confermati ma non ancora conclusi. Clicca un raid per aprirlo, oppure scegli una data nel campo **Data del raid**.
+2. Scegli il **formato** (10/20/40). Per il raid da 40 la composizione va indicata a mano e la somma deve essere 40. Per gli eventi GoW il formato si ricava dal titolo (es. "Onyxia 40"); in mancanza vale 20.
+3. Nella scheda **Disponibilità** spunta chi c'è. Gli eventi GoW la compilano in automatico: è disponibile solo chi ha risposto «Attending», mentre chi ha risposto «Tentative» compare con il badge FORSE.
+4. **Genera roster**: prima i Tank e gli Healer di main spec (i titolari fissi prima, in ordine di precedenza), poi le Off Spec solo se mancano; i DPS vengono scelti per punti decrescenti, poi per meno presenze, poi per nome. Con **+ Aggiungi** e **− Rimuovi** puoi correggere la proposta rispettando i posti di ogni ruolo.
+5. **Conferma roster** quando la composizione è valida. Dopo il raid spunta le **presenze effettive** e **concludi il raid**: i punti DPS vengono aggiornati una sola volta.
 
 | Formato | Tank | Healer | DPS |
 | --- | ---: | ---: | ---: |
 | 10 | 2 | 2 | 6 |
 | 20 | 2 | 4 | 14 |
-| 40 | Configurabile | Configurabile | Configurabile |
+| 40 | a scelta | a scelta | a scelta |
 
-Il raid da 40 richiede una composizione esplicita, perché non è stata ancora concordata. La somma dei ruoli deve essere 40.
+### Punteggi DPS
+- DPS disponibile ma escluso dal roster confermato: **+1**.
+- DPS che ha effettivamente partecipato: **−1**.
+- Nessuna variazione automatica per chi non era disponibile o per chi era confermato ma assente. I punti restano fra 0 e 999.
+- Tank e Healer titolari non partecipano alla rotazione: per loro il numero indica la precedenza fra titolari.
 
-## Punteggi dei DPS
+### Membri gilda
+Aggiungi i personaggi con Main Spec, Off Spec facoltativa (diversa dalla Main) e titolarità. **Modifica** rinomina il personaggio ovunque, storico compreso; il vecchio nome viene ricordato come alias, così GoW continua a riconoscerlo. **Rimuovi** lo elimina dalla gilda ma conserva i raid conclusi; se è in un raid confermato e non concluso, prima va riaperto quel roster. I personaggi creati da GoW hanno il badge **DA VERIFICARE**: correggi il ruolo, oppure clicca il badge per confermare quello attuale. Il filtro «Da verificare (GoW)» li elenca tutti.
 
-- DPS disponibile ma lasciato fuori dal roster proposto e confermato: **+1 punto** alla conclusione del raid.
-- DPS che ha effettivamente partecipato: **−1 punto**.
-- DPS non disponibile o confermato ma non presente: nessuna variazione automatica.
-- Punteggi mantenuti nell'intervallo **0–999**; valori iniziali pari a 0 e modificabili dagli Officer.
-- Tank e Healer fissi **non** partecipano alla rotazione a punti.
+### Storico
+Elenca tutti i raid (bozze, confermati e conclusi) con roster, presenze effettive e variazioni dei punti. **Apri roster** riporta al raid.
 
-Senza configurazione cloud, WarCouncil continua a salvare i roster in `localStorage`. Dalla v0.6.0 è disponibile la sincronizzazione opzionale con Supabase. Non esiste ancora importazione da Discord.
+## Guilds of WoW
 
-## Requisiti e avvio
+Dalla sidebar apri **Guilds of WoW**, incolla una **API Key standard** e scegli **Collega API**. La chiave viene cifrata dal sistema operativo (`safeStorage`) sul PC e non arriva mai a Supabase né al repository.
 
-Node.js 22+ e npm:
+- La sincronizzazione parte all'avvio e poi ogni 15 minuti; puoi anche usare **Sincronizza ora** (al massimo una volta al minuto).
+- Ogni ciclo legge la lista eventi e fino a 4 dettagli, con 12 s fra una richiesta e l'altra, per rispettare il limite di 6 richieste al minuto del tier più basso. Dopo un HTTP 429 l'app aspetta quanto indicato da `Retry-After`, e comunque almeno 90 s.
+- Gli orari con fuso (UTC) vengono convertiti nella data locale: un raid alle 00:30 italiane non finisce nel giorno prima.
+- Nomi con maiuscole diverse o con il realm (`Nome-Realm`) vengono associati al personaggio esistente.
+- I raid confermati o conclusi non vengono mai modificati. Se più eventi cadono nella stessa data, vengono ignorati. Una bozza resta valida se cambia solo un RSVP che non tocca i disponibili.
+- L'importazione avviene solo con l'archivio Supabase attivo («Usa dati cloud»). Se due Officer importano nello stesso momento, chi arriva secondo ricarica il cloud e ripete l'importazione da solo, senza conflitti da risolvere a mano.
 
-```sh
-npm install
-npm start
-```
+API usate (Bearer token): `GET https://api.guildsofwow.com/event/list` e `GET https://api.guildsofwow.com/event/detail/{refId}`.
 
-Test e sintassi:
+## Supabase (Officer)
 
-```sh
-npm test
-npm run check
-```
+Un unico archivio condiviso (snapshot JSON con revisione) protetto da Supabase Auth e Row Level Security. Il progetto WarCouncil è già preconfigurato nel client; le impostazioni tecniche sono nella sezione a scomparsa della finestra **Supabase**.
 
-## Note di migrazione
+1. L'account Officer va creato in Supabase → Authentication → Users. Il responsabile autorizza gli altri Officer dall'app, indicando la loro email.
+2. Accedi dalla sidebar → **Supabase**. Poi scegli **Usa dati cloud** oppure **Importa dati locali**: niente viene importato automaticamente.
+3. Le modifiche si salvano da sole. Ogni salvataggio controlla la revisione (RPC `warcouncil_save_snapshot`), quindi le modifiche concorrenti non si sovrascrivono: in caso di conflitto su modifiche manuali usa **Rileggi cloud**, e la tua copia finisce in un backup locale.
+4. Nel client vanno solo URL e publishable key, **mai** la `service_role` o la secret key. La password non viene salvata.
 
-I membri già registrati nella versione precedente vengono importati come **DPS**, perché non avevano un ruolo registrato: controlla e correggi i Tank e gli Healer prima di generare nuovi roster. I dati precedenti rimangono nel `localStorage` dell'applicazione.
+Migrazioni in `supabase/migrations/` (già applicate al progetto WarCouncil). La seconda presuppone un solo utente Auth esistente: su un progetto nuovo crea prima l'account del responsabile.
 
-## Supabase — un unico archivio di roster (v0.6.2)
+## Dati locali
 
-WarCouncil gestisce **una gilda già esistente in World of Warcraft Forever**. Non crea alcuna gilda nel gioco, e non permette più di creare o selezionare nuove gilde dal client. Il database WarCouncil contiene un solo archivio condiviso per membri, Main Spec, Off Spec, disponibilità, roster, punteggi e storico.
+Senza cloud i dati restano nel `localStorage` dell'app, con la chiave `warcouncil-rosters-v1` (compatibile con tutte le versioni precedenti). **Azzera dati locali** (sidebar) elimina solo roster, cache cloud, bozze pendenti e backup locali. Non tocca il database remoto, la configurazione Supabase né la chiave GoW. Con il cloud attivo il reset è bloccato: prima bisogna uscire.
 
-### Prima connessione
-1. Il progetto Supabase WarCouncil è predisposto e i dati di connessione pubblici sono già compilati nel client.
-2. Il responsabile deve disporre di un account in Supabase → Authentication → Users. Un account già presente è stato associato come titolare dell'archivio durante la migrazione.
-3. Dalla sidebar apri **Supabase / Officer** e accedi con email e password. L'app trova l'unico archivio autorizzato senza chiedere un nome gilda.
-4. Scegli **Importa dati locali** per trasferire esplicitamente i roster esistenti, oppure **Usa dati cloud** per partire dall'archivio remoto. Nessun dato locale viene importato in automatico.
-5. Gli altri Officer devono prima avere un account Supabase Auth. Il responsabile li autorizza dall'app inserendo l'email. Tutti usano lo stesso archivio.
+## Struttura del codice
 
-### Sicurezza e sincronizzazione
-- Accesso tramite Supabase Auth, autorizzazioni per account salvate nel database e Row Level Security su tutte le tabelle.
-- Scrittura tramite RPC condizionata alla revisione corrente, per impedire sovrascritture concorrenti; gli aggiornamenti degli altri Officer vengono controllati periodicamente.
-- Le credenziali di login non vengono salvate dall'app. Solo URL e publishable key sono conservate localmente. **Non usare mai service_role o secret key nel client.**
-- I vecchi dati `localStorage` vengono mantenuti e l'importazione è esplicita, con conferma se esistono già dati cloud.
-- Il database usa internamente la tabella legacy `warcouncil_guilds` come identificatore dell'unico archivio, ma non offre più la RPC `warcouncil_create_guild` e impedisce la presenza di più archivi.
+| File | Ruolo |
+| --- | --- |
+| `src/main.cjs`, `src/preload.cjs` | Processo principale Electron (sandbox, navigazione bloccata) e bridge IPC |
+| `src/gow-bridge.cjs`, `src/gow-api.cjs` | Client Guilds of WoW nel processo principale: chiave cifrata, rate limit, parsing |
+| `src/selection.js` | Motore di selezione puro: assegnazione Tank/Healer con min-cost flow, DPS a punti, validazione, punteggi |
+| `src/calendar-import.js` | Merge puro degli eventi GoW nell'archivio |
+| `src/member-management.js` | Rinomina (con alias) e rimozione dei membri, rispettando lo storico |
+| `src/cloud-api.js`, `src/cloud-ui.js` | Client REST Supabase e sincronizzazione con concorrenza ottimistica |
+| `src/roster.js` | Stato, persistenza e rendering delle tre viste |
+| `src/gow-ui.js`, `src/local-reset.js` | Finestra GoW, reset dei dati locali |
+| `test/` | Test `node:test`: logica pura e coerenza fra HTML e script |
 
-### Migrazioni
-La migrazione iniziale è `supabase/migrations/20261220000000_warcouncil.sql`. La migrazione successiva, `supabase/migrations/20261220161500_warcouncil_single_workspace.sql`, crea un archivio singolo collegato all'unico account Auth già presente e rimuove la possibilità di crearne altri. Sul progetto WarCouncil entrambe le migrazioni sono già applicate.
+## Novità v0.9.0
 
-## Importazione calendario Guilds of WoW (v0.8.0 beta)
-
-**Non serve nessun addon in gioco** per leggere gli eventi e gli RSVP che i membri hanno già registrato sul sito Guilds of WoW. Questa integrazione legge le API ufficiali GoW, non il calendario interno di WoW.
-
-1. Sul sito Guilds of WoW, apri la gestione delle API e genera una **API Key standard**. Non serve la Management API Key per gli eventi futuri.
-2. Avvia WarCouncil; nella pagina Gestione raid, inserisci la chiave nel campo **API Key GoW** e clicca **Collega API**. La chiave viene cifrata localmente tramite il sistema operativo e non viene inviata a Supabase o caricata sul repository.
-3. Accedi all'archivio Supabase e scegli **Usa dati cloud** per partire da zero.
-4. Clicca **Sincronizza ora** oppure lascia WarCouncil aperto: il controllo automatico avviene ogni 15 minuti. Una lettura include la lista eventi e fino a quattro dettagli, per rispettare il limite minimo di 6 richieste/minuto previsto dai piani Guilds of WoW.
-
-API utilizzate (Bearer token):
-- `https://api.guildsofwow.com/event/list`
-- `https://api.guildsofwow.com/event/detail/{refId}`
-
-La sincronizzazione crea/aggiorna bozze di raid non confermate e registra le disponibilità dei personaggi (1 = Attending; 2 = Tentative, non disponibile; 3 = Declined, non disponibile). I membri nuovi diventano **DPS provvisori**, da correggere una volta in Membri. I roster confermati o conclusi non vengono mai sovrascritti. La chiave GoW resta sul PC che esegue il client.
-
-**Limiti:** l'API di Guilds of WoW richiede una chiave e gli eventi devono esistere già nel calendario del sito. Non importa eventi presenti esclusivamente nel calendario interno di WoW se non sono sincronizzati con Guilds of WoW. L'API documenta endpoint e tipi di presenza, ma non pubblica qui un esempio completo del payload JSON; la v0.8.0 è pertanto in beta e la mappatura va verificata sulla prima risposta autenticata. In caso di struttura non riconosciuta l'app segnala l'errore e non modifica i roster.
-
-L'integrazione precedente tramite `WarCouncilCalendar` non è più attiva nell'app. I vecchi file addon restano nel repository a solo scopo storico e non vanno installati per questa funzionalità.
-
-### Gestione limiti API GoW (v0.8.1)
-
-Guilds of WoW applica rate limit per tier (6 richieste/minuto per Tier 1, 30 per Tier 2, 60 per Tier 3 ecc.). La connessione usa soltanto HTTP GET, richieste eventi scaglionate di 12 secondi, e un blocco temporaneo dopo HTTP 429 che rispetta `Retry-After` oppure imposta un minimo di 90 secondi. Le risposte 429 non modificano l'archivio roster; l'app mostra un messaggio leggibile senza rilanciare immediatamente richieste. Se altri programmi condividono la stessa quota API, la limitazione può comunque ripresentarsi.
-
-## Ripartire da zero: eliminazione dei dati locali (v0.8.2)
-
-Il pannello laterale ha un pulsante **Azzera dati locali**. Per motivi di sicurezza il reset è **esplicito**, non avviene automaticamente aggiornando l'app: anche altri Officer potrebbero conservare dati propri. Chiudi la modalità cloud (se attiva), clicca il pulsante e conferma l'eliminazione. La schermata Membri si svuota immediatamente.
-
-Vengono eliminati solo `warcouncil-rosters-v1`, le cache cloud `warcouncil-cloud-cache-*`, le bozze `warcouncil-cloud-pending-*` e i backup locali `warcouncil-backup-*`. Il programma riscrive il solo salvataggio locale come `{\"members\":[],\"raids\":{}}`. Non viene toccato il database remoto, né la configurazione Supabase `warcouncil-cloud-config-v1`, né la API key Guilds of WoW cifrata nel sistema operativo.
-
-Sul progetto Supabase WarCouncil, al momento dell'intervento, l'archivio remoto risultava già vuoto (0 membri, 0 raid). Dopo aver svuotato il locale, accedi a Supabase e seleziona **Usa dati cloud**; non selezionare **Importa dati locali**. Un successivo aggiornamento GoW potrebbe aggiungere nuovamente i personaggi presenti negli eventi futuri: si tratta di una nuova importazione, non di vecchi dati locali.
+- **Correzioni GoW:** nomi con maiuscole diverse o con il realm non creano più doppioni e non vengono persi dai disponibili; la data degli eventi in UTC viene convertita nell'ora locale; il limite di iscritti per evento è uniforme (300); una bozza non viene azzerata se gli RSVP cambiano senza toccare i disponibili; il formato del raid viene ricavato dal titolo.
+- **Correzioni roster:** con le Off Spec, «+ Aggiungi» conta i posti per ruolo assegnato; visitare una data non crea più raid vuoti nell'archivio; le presenze mostrano il ruolo effettivamente ricoperto.
+- **Sincronizzazione:** i conflitti causati solo da importazioni automatiche si risolvono da soli; lo stato della connessione è sempre visibile nella sidebar.
+- **Interfaccia:** nuova barra «Prossimi raid», header compatto, finestre separate per GoW e Supabase, notifiche non bloccanti al posto degli alert, membri «Da verificare», «Seleziona tutti» nella scheda Disponibilità, storico con evento, orario e variazioni dei punti, CSS riscritto da zero.
+- **Pulizia:** rimossi l'addon `WarCouncilCalendar` e il vecchio bridge SavedVariables, non più usati. `npm run check` controlla tutti i sorgenti in automatico.

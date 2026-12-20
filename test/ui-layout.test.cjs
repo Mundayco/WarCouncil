@@ -53,3 +53,24 @@ test('la pagina Membri offre rimozione esplicita e gestione conservativa dello s
 test('il roster rende evidenti i pulsanti di rimozione e reinserimento', () => {
   assert.match(javascript, /reserve \? '\+ Aggiungi' : '− Rimuovi'/);
 });
+
+test('ogni ID usato dagli script esiste nella pagina', () => {
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]));
+  for (const file of ['roster.js', 'cloud-ui.js', 'gow-ui.js']) {
+    const source = fs.readFileSync(path.join(__dirname, '../src', file), 'utf8');
+    const used = [
+      ...[...source.matchAll(/\$\('#([\w-]+)'\)/g)].map(match => match[1]),
+      ...[...source.matchAll(/\$\('([\w-]+)'\)/g)].map(match => match[1]),
+      ...[...source.matchAll(/getElementById\('([\w-]+)'\)/g)].map(match => match[1]),
+    ];
+    for (const id of used) assert.ok(ids.has(id), `${file} usa #${id}, assente in index.html`);
+  }
+});
+
+test('la pagina carica solo script esistenti e la versione è coerente', () => {
+  const pkg = require('../package.json');
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) {
+    assert.ok(fs.existsSync(path.join(__dirname, '../src', src)), `script mancante: ${src}`);
+  }
+  assert.match(html, new RegExp(`v${pkg.version.replace(/\./g, '\\.')}<`));
+});

@@ -20,26 +20,37 @@
     <aside class="sidebar" aria-label="Menu principale">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="54" height="59" viewBox="0 0 54 59" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg width="40" height="44" viewBox="0 0 54 59" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M27 3 49 12v18c0 12-10 20-22 26C15 50 5 42 5 30V12L27 3Z" stroke="currentColor" stroke-width="2.3"/>
             <path d="M19 18 35 40M35 18 19 40M15 14l4 4m16-4-4 4M15 44l4-4m20 4-4-4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
             <circle cx="27" cy="29" r="3" fill="currentColor"/>
           </svg>
         </div>
-        <div class="brand-name">WarCouncil</div>
-        <div class="brand-subtitle">RAID LEADER · WOW FOREVER</div>
+        <div class="brand-text">
+          <div class="brand-name">WarCouncil</div>
+          <div class="brand-subtitle">RAID LEADER · WOW FOREVER</div>
+        </div>
       </div>
+
       <nav class="side-nav" aria-label="Navigazione">
-        <button type="button" class="nav-item active" data-view="raid" aria-current="page"><span class="nav-symbol">⚔</span><span>Gestione raid</span></button>
-        <button type="button" class="nav-item" data-view="members"><span class="nav-symbol">♙</span><span>Membri gilda</span></button>
-        <button type="button" class="nav-item" data-view="history"><span class="nav-symbol">◷</span><span>Storico</span></button>
+        <button type="button" class="nav-item active" data-view="raid" aria-current="page" title="Gestione raid"><span class="nav-symbol" aria-hidden="true">⚔</span><span class="nav-label">Gestione raid</span></button>
+        <button type="button" class="nav-item" data-view="members" title="Membri gilda"><span class="nav-symbol" aria-hidden="true">♙</span><span class="nav-label">Membri gilda</span></button>
+        <button type="button" class="nav-item" data-view="history" title="Storico"><span class="nav-symbol" aria-hidden="true">◷</span><span class="nav-label">Storico</span></button>
       </nav>
-      <div class="cloud-sidebar">
-        <p id="cloud-status" role="status" data-mode="local">Salvataggio locale</p>
-        <button id="cloud-open" class="btn btn-gold-outline" type="button">☁ Supabase / Officer</button>
-        <button id="local-reset" class="btn btn-muted" type="button" title="Elimina soltanto i roster e gli storici salvati su questo PC">Azzera dati locali</button>
+
+      <div class="connections" aria-label="Connessioni">
+        <div class="connections-title">CONNESSIONI</div>
+        <button id="cloud-open" class="connection" type="button" title="Sincronizzazione Supabase tra Officer">
+          <span class="connection-dot" id="cloud-dot" data-mode="local" aria-hidden="true"></span>
+          <span class="connection-text"><strong>Supabase</strong><small id="cloud-status" role="status" data-mode="local">Salvataggio locale</small></span>
+        </button>
+        <button id="gow-open" class="connection" type="button" title="Calendario Guilds of WoW">
+          <span class="connection-dot" id="gow-dot" data-mode="off" aria-hidden="true"></span>
+          <span class="connection-text"><strong>Guilds of WoW</strong><small id="gow-sidebar-status">Non collegato</small></span>
+        </button>
+        <button id="local-reset" class="link-danger" type="button" title="Elimina soltanto i roster e gli storici salvati su questo PC">Azzera dati locali</button>
       </div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.8.2</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.9.0</strong></div>
     </aside>
 
     <div class="app-main">
@@ -51,24 +62,32 @@
 
       <main class="page-container">
         <section id="raid-view" class="view" aria-label="Gestione raid">
-          <section class="panel wow-calendar-panel" aria-label="Calendario Guilds of WoW"><h2>Calendario Guilds of WoW</h2><p id="gow-status" role="status">Importa eventi e RSVP dal sito Guilds of WoW: nessun addon richiesto.</p><label for="gow-key">API Key GoW <input id="gow-key" type="password" placeholder="Incolla la chiave API GoW" autocomplete="off"></label><button id="gow-connect" type="button" class="btn btn-gold-outline">Collega API</button><button id="gow-sync" type="button" class="btn btn-muted">Sincronizza ora</button></section>
+          <section class="panel upcoming" aria-labelledby="upcoming-title">
+            <div class="upcoming-head">
+              <h2 id="upcoming-title">Prossimi raid</h2>
+              <span id="upcoming-hint" class="muted-note">Importati da Guilds of WoW o creati scegliendo una data</span>
+            </div>
+            <div id="upcoming-list" class="upcoming-list" role="list"></div>
+          </section>
+
           <section class="raid-toolbar panel" aria-label="Configurazione raid">
             <div class="toolbar-field"><label for="date">Data del raid</label><input id="date" type="date" required></div>
             <div class="toolbar-field"><label for="size">Formato</label><select id="size"><option value="10">10 giocatori</option><option value="20" selected>20 giocatori</option><option value="40">40 giocatori</option></select></div>
-            <div class="toolbar-composition"><span class="toolbar-label">COMPOSIZIONE</span><strong id="composition-summary">2 Tank · 4 Healer · 14 DPS</strong></div>
+            <div class="toolbar-info">
+              <span class="toolbar-label">Evento</span>
+              <strong id="raid-event">Raid manuale</strong>
+              <small id="composition-summary">2 Tank · 4 Healer · 14 DPS</small>
+            </div>
             <div class="toolbar-actions">
+              <span id="status" class="roster-status" role="status">Da preparare</span>
               <button id="generate" class="btn btn-gold-outline" type="button"><span aria-hidden="true">⟳</span> Genera roster</button>
               <button id="confirm" class="btn btn-green" type="button"><span aria-hidden="true">✓</span> Conferma roster</button>
               <button id="reopen" class="btn btn-muted" type="button" hidden>Riapri roster</button>
             </div>
           </section>
-          <div class="raid-kpis" aria-label="Situazione raid">
-            <div class="raid-kpi panel"><span>DISPONIBILI</span><strong id="raid-available-metric">0</strong><small>Giocatori confermati</small></div>
-            <div class="raid-kpi panel"><span>SELEZIONATI</span><strong id="raid-selected-metric">0 / 20</strong><small>Posti nel roster</small></div>
-            <div class="raid-kpi panel"><span>RISERVE</span><strong id="raid-reserves-metric">0</strong><small>Disponibili non selezionati</small></div>
-          </div>
+
           <div id="composition-editor" class="composition-editor panel" hidden>
-            <p>Composizione personalizzata per il raid da 40. La somma deve essere 40.</p>
+            <p>Composizione personalizzata per il raid da 40: la somma deve essere 40.</p>
             <div class="composition-inputs">
               <label>Tank <input id="target-tank" type="number" min="1" max="38" placeholder="?"></label>
               <label>Healer <input id="target-healer" type="number" min="1" max="38" placeholder="?"></label>
@@ -76,159 +95,184 @@
             </div>
           </div>
 
-          <div class="raid-workspace">
-            <section class="panel planner-panel" aria-label="Pianificazione del raid">
-              <div class="planner-head">
-                <div class="tab-list" role="tablist" aria-label="Sezioni del raid">
-                  <button type="button" role="tab" class="tab active" id="tab-roster" aria-controls="roster-panel" aria-selected="true" data-tab="roster">⚔ &nbsp; Roster raid</button>
-                  <button type="button" role="tab" class="tab" id="tab-availability" aria-controls="availability-panel" aria-selected="false" data-tab="availability">☑ &nbsp; Disponibilità <span id="availability-count">(0)</span></button>
-                  
-                </div>
-                <span id="status" class="roster-status" role="status">Da preparare</span>
-              </div>
-
-              <div id="roster-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-roster">
-                <div id="roster" class="roles-grid">
-                  <article class="role-card role-tank"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⬟</span><h3>TANK</h3><span class="role-counter" id="count-tank">0/2</span></div><div class="role-card-content" id="roster-tank"></div></article>
-                  <article class="role-card role-healer"><div class="role-card-head"><span class="role-icon" aria-hidden="true">✚</span><h3>HEALER</h3><span class="role-counter" id="count-healer">0/2</span></div><div class="role-card-content" id="roster-healer"></div></article>
-                  <article class="role-card role-dps"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⚔</span><h3>DPS</h3><span class="role-counter" id="count-dps">0/6</span></div><div class="role-card-content" id="roster-dps"></div></article>
-                </div>
-                <p id="roster-tip" class="planner-hint">Prima seleziona i disponibili, poi genera il roster.</p>
-              </div>
-
-              <div id="availability-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-availability" hidden>
-                <div class="tab-intro"><div><h3>Chi è disponibile?</h3><p>Il giorno prima del raid, spunta chi ha confermato la presenza.</p></div><span id="available-total" class="small-pill">0 disponibili</span></div>
-                <div id="availability" class="availability-grid"></div>
-              </div>
-
-            </section>
+          <div class="raid-kpis" aria-label="Situazione raid">
+            <div class="raid-kpi"><span>Disponibili</span><strong id="raid-available-metric">0</strong></div>
+            <div class="raid-kpi"><span>Selezionati</span><strong id="raid-selected-metric">0 / 20</strong></div>
+            <div class="raid-kpi"><span>Riserve</span><strong id="raid-reserves-metric">0</strong></div>
+            <div class="raid-kpi raid-kpi-wide"><span>Composizione</span><strong id="validation-status" class="summary-validation">In attesa del roster</strong></div>
           </div>
 
-          <section class="composition-footer panel" aria-label="Riepilogo composizione">
-            <div class="summary-heading"><span class="summary-heading-icon">♟</span> Riepilogo composizione</div>
-            <div class="summary-metric tank"><span>⬟</span><strong id="summary-tank">0 / 2</strong><small>Tank</small></div>
-            <div class="summary-metric healer"><span>✚</span><strong id="summary-healer">0 / 2</strong><small>Healer</small></div>
-            <div class="summary-metric dps"><span>⚔</span><strong id="summary-dps">0 / 6</strong><small>DPS</small></div>
-            <div class="summary-metric total"><span>♟</span><strong id="summary-total">0 / 10</strong><small>Posti totali</small></div>
-            <div class="summary-validation" id="validation-status">Da generare</div>
+          <section class="panel planner-panel" aria-label="Pianificazione del raid">
+            <div class="planner-head">
+              <div class="tab-list" role="tablist" aria-label="Sezioni del raid">
+                <button type="button" role="tab" class="tab active" id="tab-roster" aria-controls="roster-panel" aria-selected="true" data-tab="roster">Roster raid</button>
+                <button type="button" role="tab" class="tab" id="tab-availability" aria-controls="availability-panel" aria-selected="false" data-tab="availability">Disponibilità <span id="availability-count" class="tab-count">0</span></button>
+              </div>
+              <p id="roster-tip" class="planner-hint">Prima seleziona i disponibili, poi genera il roster.</p>
+            </div>
+
+            <div id="roster-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-roster">
+              <div id="roster" class="roles-grid">
+                <article class="role-card role-tank"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⬟</span><h3>Tank</h3><span class="role-counter" id="count-tank">0 / 2</span></div><div class="role-card-content" id="roster-tank"></div></article>
+                <article class="role-card role-healer"><div class="role-card-head"><span class="role-icon" aria-hidden="true">✚</span><h3>Healer</h3><span class="role-counter" id="count-healer">0 / 2</span></div><div class="role-card-content" id="roster-healer"></div></article>
+                <article class="role-card role-dps"><div class="role-card-head"><span class="role-icon" aria-hidden="true">⚔</span><h3>DPS</h3><span class="role-counter" id="count-dps">0 / 6</span></div><div class="role-card-content" id="roster-dps"></div></article>
+              </div>
+            </div>
+
+            <div id="availability-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-availability" hidden>
+              <div class="tab-intro">
+                <div><h3>Chi è disponibile?</h3><p id="availability-help">Spunta chi ha confermato la presenza. Gli eventi Guilds of WoW compilano questa lista in automatico.</p></div>
+                <div class="tab-intro-actions">
+                  <span id="available-total" class="small-pill">0 disponibili</span>
+                  <button id="availability-all" type="button" class="btn btn-muted btn-small">Seleziona tutti</button>
+                  <button id="availability-none" type="button" class="btn btn-muted btn-small">Deseleziona</button>
+                </div>
+              </div>
+              <div id="availability" class="availability-grid"></div>
+            </div>
           </section>
 
           <section id="attendance-panel" class="panel attendance-panel" hidden aria-labelledby="attendance-title">
-            <div class="attendance-heading"><h2 id="attendance-title">Presenze effettive</h2><span class="small-pill">Solo dopo la conferma</span></div>
+            <div class="attendance-heading"><h2 id="attendance-title">Presenze effettive</h2><span class="small-pill">Dopo la conferma</span></div>
             <p id="attendance-help" class="hint">Spunta i giocatori che hanno realmente partecipato, comprese le sostituzioni. I punti vengono aggiornati solo quando concludi il raid.</p>
             <div id="attendance-list" class="attendance-list"></div>
-            <button type="button" id="complete" class="btn btn-green">✓ &nbsp; Concludi raid e aggiorna punti</button>
+            <button type="button" id="complete" class="btn btn-green"><span aria-hidden="true">✓</span> Concludi raid e aggiorna punti</button>
           </section>
         </section>
 
         <section id="members-view" class="view" aria-label="Membri della gilda" hidden>
           <div class="page-kpis" aria-label="Statistiche membri">
-            <div class="stat-box panel"><span>MEMBRI TOTALI</span><strong id="members-total">0</strong></div>
-            <div class="stat-box panel tank"><span>TANK</span><strong id="members-tank">0</strong></div>
-            <div class="stat-box panel healer"><span>HEALER</span><strong id="members-healer">0</strong></div>
+            <div class="stat-box panel"><span>Membri totali</span><strong id="members-total">0</strong></div>
+            <div class="stat-box panel tank"><span>Tank</span><strong id="members-tank">0</strong></div>
+            <div class="stat-box panel healer"><span>Healer</span><strong id="members-healer">0</strong></div>
             <div class="stat-box panel dps"><span>DPS</span><strong id="members-dps">0</strong></div>
-            <div class="stat-box panel"><span>TITOLARI FISSI</span><strong id="members-fixed">0</strong></div>
+            <div class="stat-box panel"><span>Titolari fissi</span><strong id="members-fixed">0</strong></div>
           </div>
           <div class="members-workspace">
             <section id="members-panel" class="panel members-panel" aria-labelledby="members-title">
-              <div class="panel-title-row"><h2 id="members-title"><span class="heading-icon">♟</span> Gestione personaggi</h2><span id="member-count" class="small-pill">0</span></div>
-              <div class="member-filters">
-                <label class="visually-hidden" for="member-search">Cerca membro</label>
-                <input id="member-search" type="search" placeholder="⌕  Cerca membro..." autocomplete="off">
-                <label class="visually-hidden" for="member-role-filter">Filtra per ruolo</label>
-                <select id="member-role-filter"><option value="ALL">Tutti i ruoli</option><option value="TANK">Tank</option><option value="HEALER">Healer</option><option value="DPS">DPS</option></select>
-              </div>
+              <div class="panel-title-row"><h2 id="members-title">Gestione personaggi</h2><span id="member-count" class="small-pill">0</span></div>
               <form id="member-form" class="member-form">
-                <div class="member-form-header">NUOVO PERSONAGGIO</div>
+                <div class="member-form-header">Nuovo personaggio</div>
                 <label class="visually-hidden" for="member-character">Nome del personaggio</label>
                 <input id="member-character" name="character" maxlength="60" required placeholder="Nome personaggio" autocomplete="off">
                 <label class="visually-hidden" for="member-role">Ruolo del personaggio</label>
                 <select id="member-role" name="role"><option value="DPS" selected>DPS</option><option value="TANK">Tank</option><option value="HEALER">Healer</option></select>
                 <label class="visually-hidden" for="member-offspec">Off Spec del personaggio</label>
-                <select id="member-offspec" name="offSpec" aria-label="Off Spec del nuovo personaggio"><option value="" selected>Nessuna Off Spec</option><option value="TANK">Tank</option><option value="HEALER">Healer</option><option value="DPS">DPS</option></select>
+                <select id="member-offspec" name="offSpec" aria-label="Off Spec del nuovo personaggio"><option value="" selected>Nessuna Off Spec</option><option value="TANK">Off Spec Tank</option><option value="HEALER">Off Spec Healer</option><option value="DPS">Off Spec DPS</option></select>
                 <label class="member-form-fixed"><input type="checkbox" name="fixed"> Titolare fisso</label>
                 <button class="btn btn-gold member-add" type="submit">+ Aggiungi</button>
               </form>
               <p id="member-error" class="error-message" role="alert"></p>
-              <div class="member-column-head"><span>PERSONAGGIO</span><span>MAIN SPEC</span><span>OFF SPEC</span><span>TITOLARE</span><span>PRIORITÀ</span><span>AZIONI</span></div>
-              <div id="members" class="members-list" aria-label="Elenco membri"></div>
-              <p id="member-empty" class="empty-caption" hidden>Nessun membro corrisponde alla ricerca.</p>
-              <div class="member-footer">Tank e Healer titolari hanno precedenza. Se mancano Tank o Healer viene valutata la Off Spec. Puoi modificare il nome dal pulsante “Modifica”. Il pulsante “Rimuovi” elimina il personaggio dalla gilda, ma conserva i raid conclusi.</div>
+              <div class="member-filters">
+                <label class="visually-hidden" for="member-search">Cerca membro</label>
+                <input id="member-search" type="search" placeholder="Cerca membro…" autocomplete="off">
+                <label class="visually-hidden" for="member-role-filter">Filtra per ruolo</label>
+                <select id="member-role-filter"><option value="ALL">Tutti i ruoli</option><option value="TANK">Tank</option><option value="HEALER">Healer</option><option value="DPS">DPS</option><option value="PROVISIONAL">Da verificare (GoW)</option></select>
+              </div>
+              <div class="member-table">
+                <div class="member-column-head"><span>PERSONAGGIO</span><span>MAIN SPEC</span><span>OFF SPEC</span><span>TITOLARE</span><span>PRIORITÀ</span><span>AZIONI</span></div>
+                <div id="members" class="members-list" aria-label="Elenco membri"></div>
+                <p id="member-empty" class="empty-caption" hidden>Nessun membro corrisponde alla ricerca.</p>
+              </div>
+              <div class="member-footer">Tank e Healer titolari hanno precedenza; se mancano si valuta la Off Spec. “Modifica” rinomina il personaggio ovunque, “Rimuovi” lo elimina dalla gilda conservando i raid conclusi.</div>
             </section>
 
             <section class="panel member-priority-panel" aria-labelledby="priority-title">
-              <div class="panel-title-row"><h2 id="priority-title"><span class="heading-icon">▥</span> Priorità DPS</h2><span class="small-pill">Rotazione</span></div>
-              <p class="priority-explanation">I DPS esclusi guadagnano un punto; chi partecipa ne perde uno. I punti si aggiornano solo quando concludi il raid.</p>
+              <div class="panel-title-row"><h2 id="priority-title">Priorità DPS</h2><span class="small-pill">Rotazione</span></div>
+              <p class="priority-explanation">I DPS disponibili ma esclusi guadagnano un punto; chi partecipa ne perde uno. I punti cambiano solo alla conclusione del raid.</p>
               <div id="leaderboard" class="leaderboard"></div>
-              <div class="member-footer">I Tank e gli Healer titolari non partecipano alla rotazione a punti. I numeri per i supporti definiscono la precedenza fra titolari.</div>
             </section>
           </div>
         </section>
 
         <section id="history-view" class="view" aria-label="Storico raid" hidden>
           <div class="page-kpis history-kpis" aria-label="Statistiche storico">
-            <div class="stat-box panel"><span>RAID REGISTRATI</span><strong id="history-total">0</strong></div>
-            <div class="stat-box panel"><span>CONCLUSI</span><strong id="history-completed">0</strong></div>
-            <div class="stat-box panel"><span>CONFERMATI</span><strong id="history-confirmed">0</strong></div>
-            <div class="stat-box panel"><span>BOZZE</span><strong id="history-drafts">0</strong></div>
+            <div class="stat-box panel"><span>Raid registrati</span><strong id="history-total">0</strong></div>
+            <div class="stat-box panel"><span>Conclusi</span><strong id="history-completed">0</strong></div>
+            <div class="stat-box panel"><span>Confermati</span><strong id="history-confirmed">0</strong></div>
+            <div class="stat-box panel"><span>Bozze</span><strong id="history-drafts">0</strong></div>
           </div>
           <div id="history-list" class="history-list"></div>
         </section>
       </main>
     </div>
   </div>
-  <dialog id="rename-dialog" class="rename-dialog" aria-labelledby="rename-title">
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <dialog id="rename-dialog" class="app-dialog app-dialog-small" aria-labelledby="rename-title">
     <form id="rename-form" class="rename-form" novalidate>
       <h2 id="rename-title">Modifica nome personaggio</h2>
-      <p>La modifica verrà applicata anche alle disponibilità e allo storico dei raid.</p>
+      <p>La modifica viene applicata anche alle disponibilità e allo storico dei raid. Il vecchio nome resta associato al personaggio per le importazioni da Guilds of WoW.</p>
       <label for="rename-input">Nome personaggio</label>
       <input id="rename-input" type="text" maxlength="60" required autocomplete="off">
       <p id="rename-error" role="alert" class="rename-error"></p>
-      <div class="rename-actions">
+      <div class="dialog-actions">
         <button id="rename-cancel" type="button" class="btn btn-muted">Annulla</button>
         <button type="submit" class="btn btn-gold">Salva nome</button>
       </div>
     </form>
   </dialog>
-  <dialog id="cloud-dialog" class="cloud-dialog" aria-labelledby="cloud-title">
-    <div class="cloud-dialog-head"><h2 id="cloud-title">☁ Sincronizzazione Supabase</h2><button id="cloud-close" type="button" class="btn btn-muted">Chiudi</button></div>
-    <p class="cloud-explanation">Un unico archivio per i roster della tua gilda già esistente su WoW. Condividi membri, disponibilità e raid tra gli Officer senza creare nuove gilde. I dati locali restano intatti.</p>
-    <form id="cloud-config" class="cloud-config-form">
-      <h3>1 · Progetto WarCouncil preconfigurato</h3>
-      <label>Project URL <input id="cloud-url" type="url" required placeholder="https://abcdef.supabase.co" autocomplete="url"></label>
-      <label>Publishable / anon key <input id="cloud-key" type="text" required placeholder="sb_publishable_..." autocomplete="off" spellcheck="false"></label>
-      <button class="btn btn-gold-outline" type="submit">Salva configurazione</button>
-      <p class="cloud-help">La connessione al database WarCouncil è già impostata. La configurazione è modificabile solo per esigenze tecniche: non creare altri progetti o archivi. Non utilizzare chiavi segrete.</p>
-    </form>
-    <form id="cloud-login" class="cloud-config-form">
-      <h3>2 · Accedi come Officer</h3>
+
+  <dialog id="gow-dialog" class="app-dialog" aria-labelledby="gow-title">
+    <div class="dialog-head"><h2 id="gow-title">Guilds of WoW</h2><button id="gow-close" type="button" class="btn btn-muted btn-small">Chiudi</button></div>
+    <p class="dialog-explanation">WarCouncil legge eventi e RSVP dal sito Guilds of WoW tramite l’API ufficiale, senza addon. Gli eventi diventano bozze di raid e chi risponde «Attending» risulta disponibile. I roster confermati non vengono mai modificati.</p>
+    <div class="dialog-section">
+      <h3>Stato</h3>
+      <p id="gow-status" role="status" class="dialog-status">Inserisci la chiave API di Guilds of WoW per sincronizzare il calendario.</p>
+      <p id="gow-updated" class="dialog-help"></p>
+      <button id="gow-sync" type="button" class="btn btn-gold-outline">Sincronizza ora</button>
+    </div>
+    <div class="dialog-section">
+      <h3>Chiave API</h3>
+      <label for="gow-key">API Key standard di Guilds of WoW</label>
+      <input id="gow-key" type="password" placeholder="Incolla la chiave API GoW" autocomplete="off">
+      <button id="gow-connect" type="button" class="btn btn-gold">Collega API</button>
+      <p class="dialog-help">La chiave viene cifrata dal sistema operativo su questo PC e non viene inviata a Supabase. La sincronizzazione automatica avviene ogni 15 minuti e legge al massimo 4 eventi per volta, per rispettare i limiti API di GoW. L’importazione richiede l’archivio Supabase attivo.</p>
+    </div>
+  </dialog>
+
+  <dialog id="cloud-dialog" class="app-dialog" aria-labelledby="cloud-title">
+    <div class="dialog-head"><h2 id="cloud-title">Sincronizzazione Supabase</h2><button id="cloud-close" type="button" class="btn btn-muted btn-small">Chiudi</button></div>
+    <p class="dialog-explanation">Un unico archivio condiviso tra gli Officer per membri, disponibilità, roster e storico. I dati locali restano intatti finché non scegli esplicitamente di importarli.</p>
+    <form id="cloud-login" class="dialog-section">
+      <h3>Accedi come Officer</h3>
       <label>Email <input id="cloud-email" type="email" autocomplete="username" required></label>
       <label>Password <input id="cloud-password" type="password" autocomplete="current-password" required></label>
       <button class="btn btn-gold" type="submit">Accedi</button>
-      <p class="cloud-help">L'account va creato in Supabase → Authentication → Users. La password non viene salvata in WarCouncil.</p>
+      <p class="dialog-help">L’account va creato in Supabase → Authentication → Users. La password non viene salvata da WarCouncil.</p>
     </form>
     <div id="cloud-authenticated" hidden>
-      <p class="cloud-user">Connesso come <strong id="cloud-user"></strong> <button id="cloud-logout" class="btn btn-muted" type="button">Esci</button></p>
-      <div id="cloud-preview" class="cloud-config-form" hidden>
-        <h3>3 · Archivio raid</h3>
-        <p id="cloud-summary" class="cloud-help"></p>
-        <div class="cloud-actions">
+      <p class="cloud-user">Connesso come <strong id="cloud-user"></strong> <button id="cloud-logout" class="btn btn-muted btn-small" type="button">Esci</button></p>
+      <div id="cloud-preview" class="dialog-section" hidden>
+        <h3>Archivio raid</h3>
+        <p id="cloud-summary" class="dialog-help"></p>
+        <div class="dialog-actions dialog-actions-start">
           <button id="cloud-use" type="button" class="btn btn-gold">Usa dati cloud</button>
           <button id="cloud-import" type="button" class="btn btn-gold-outline">Importa dati locali</button>
           <button id="cloud-restore" type="button" class="btn btn-muted" hidden>Ripristina bozza locale</button>
         </div>
       </div>
-      <div id="cloud-active" class="cloud-config-form" hidden>
+      <div id="cloud-active" class="dialog-section" hidden>
         <h3>Sincronizzazione attiva</h3>
-        <p class="cloud-help">Le modifiche si salvano automaticamente. I cambi degli altri Officer vengono controllati ogni 12 secondi. In caso di conflitto nessuna modifica viene sovrascritta automaticamente.</p>
+        <p class="dialog-help">Le modifiche si salvano automaticamente; i cambi degli altri Officer vengono controllati ogni 12 secondi. In caso di conflitto su modifiche manuali nulla viene sovrascritto senza conferma.</p>
         <button id="cloud-refresh" class="btn btn-gold-outline" type="button">Rileggi cloud / risolvi conflitto</button>
       </div>
-      <div class="cloud-config-form">
-        <h3>Accesso altri Officer (solo responsabile)</h3>
+      <div class="dialog-section">
+        <h3>Accesso altri Officer <small>(solo responsabile)</small></h3>
         <label>Email già registrata in Supabase Auth <input id="cloud-officer-email" type="email" placeholder="officer@example.com"></label>
         <button id="cloud-officer-add" type="button" class="btn btn-muted">Autorizza Officer</button>
       </div>
     </div>
+    <details class="dialog-section dialog-advanced">
+      <summary>Impostazioni tecniche del progetto</summary>
+      <form id="cloud-config" class="dialog-form">
+        <label>Project URL <input id="cloud-url" type="url" required placeholder="https://abcdef.supabase.co" autocomplete="url"></label>
+        <label>Publishable / anon key <input id="cloud-key" type="text" required placeholder="sb_publishable_..." autocomplete="off" spellcheck="false"></label>
+        <button class="btn btn-muted" type="submit">Salva configurazione</button>
+        <p class="dialog-help">La connessione al database WarCouncil è già impostata. Modificala solo per esigenze tecniche e non usare mai chiavi segrete.</p>
+      </form>
+    </details>
     <p id="cloud-message" role="alert" class="cloud-feedback"></p>
   </dialog>
 </body>

@@ -20,6 +20,9 @@
   let pollTimer = null;
   let requested = null;
   let preview = null;
+  // True while every unsent change came from an automatic calendar import.
+  let autoOnly = false;
+  const notify = (text, type) => window.WarCouncilUI?.notify(text, type);
 
   const hasData = data => !!data && ((Array.isArray(data.members) && data.members.length > 0) ||
     (data.raids && Object.values(data.raids).some(raid => raid && (raid.proposed || raid.confirmed || raid.completed))));
@@ -32,6 +35,7 @@
   function setStatus(text, mode) {
     $('cloud-status').textContent = text;
     $('cloud-status').dataset.mode = mode;
+    $('cloud-dot').dataset.mode = mode;
   }
   async function guarded(fn) {
     try { message(''); await fn(); }
@@ -60,13 +64,14 @@
     dirty = false;
     conflict = false;
     saving = false;
+    autoOnly = false;
   }
   function reloadLocal() {
     resetSync();
     store.replace(localSource(), oldLocalKey);
     setStatus('Salvataggio locale', 'local');
   }
-  function connected(name) { setStatus('☁ ' + name + (conflict ? ' · CONFLITTO' : dirty ? ' · Da sincronizzare' : ' · Sincronizzato'), conflict ? 'error' : dirty ? 'pending' : 'online'); }
+  function connected() { setStatus(conflict ? 'Conflitto: rileggi il cloud' : dirty ? 'Da sincronizzare…' : 'Sincronizzato', conflict ? 'error' : dirty ? 'pending' : 'online'); }
   function enableCloud(id, rev, data) {
     resetSync();
     guildId = id;
@@ -78,15 +83,16 @@
     $('cloud-preview').hidden = true;
     $('cloud-active').hidden = false;
     window.dispatchEvent(new Event('warcouncil:cloud-ready'));
-    connected('WarCouncil');
+    connected();
     pollTimer = setInterval(() => { if (!active) return; if (dirty) void flush(); else void poll(); }, 12000);
   }
-  function changed() {
+  function changed(origin) {
     if (!active) return;
     changeId++;
+    autoOnly = dirty ? autoOnly && origin === 'auto' : origin === 'auto';
     dirty = true;
     localStorage.setItem(pendingKey(guildId), JSON.stringify({ revision, state: store.snapshot() }));
-    connected('WarCouncil');
+    connected();
     clearTimeout(saveTimer);
     if (!conflict) saveTimer = setTimeout(() => { void flush(); }, 650);
   }
@@ -105,13 +111,25 @@
       } else {
         localStorage.setItem(pendingKey(guildId), JSON.stringify({ revision, state: store.snapshot() }));
       }
-      connected('WarCouncil');
+      connected();
     } catch (error) {
-      if (errorText(error).includes('REVISION_CONFLICT')) {
+      if (errorText(error).includes('REVISION_CONFLICT') && autoOnly) {
+        // Another Officer saved first while we only had an automatic GoW import pending:
+        // nothing manual is lost, so reload the cloud copy and let the import run again on it.
+        saving = false;
+        try {
+          const remote = await api.snapshot(guildId);
+          enableCloud(guildId, Number(remote.revision), remote.state);
+        } catch (reloadError) {
+          message('Sincronizzazione in sospeso: ' + errorText(reloadError), true);
+        }
+        return;
+      } else if (errorText(error).includes('REVISION_CONFLICT')) {
         conflict = true;
         message('Un altro Officer ha modificato il roster. La tua copia è salvata localmente: scegli «Rileggi cloud» per ripartire dalla versione aggiornata.', true);
+        notify('Conflitto di sincronizzazione: un altro Officer ha salvato prima di te. Apri Supabase e scegli «Rileggi cloud».', 'error');
       } else message('Sincronizzazione in sospeso: ' + errorText(error), true);
-      connected('WarCouncil');
+      connected();
     } finally {
       saving = false;
       if (dirty && !conflict && at !== changeId) saveTimer = setTimeout(() => { void flush(); }, 200);
@@ -128,9 +146,10 @@
         revision = Number(remote.revision);
         store.replace(remote.state, guildCacheKey(guildId));
         message('Roster aggiornato da un altro Officer.');
-        connected('WarCouncil');
+        notify('Roster aggiornato da un altro Officer.', 'info');
+        connected();
       }
-    } catch (error) { setStatus('☁ Connessione da verificare', 'pending'); }
+    } catch (error) { setStatus('Connessione da verificare', 'pending'); }
   }
   async function loadGuildPreview() {
     const id = guilds[0]?.id;
@@ -192,7 +211,7 @@
 
   $('local-reset').addEventListener('click', () => {
     if (active) {
-      window.alert('Stai utilizzando il cloud. Per cancellare solo i dati salvati su questo PC, premi Esci dalla finestra Supabase, poi riprova. L’archivio cloud non verrà modificato.');
+      notify('Stai utilizzando il cloud. Per cancellare solo i dati di questo PC esci prima da Supabase, poi riprova. L’archivio cloud non verrà modificato.', 'error');
       return;
     }
     if (!window.confirm('ELIMINARE TUTTI I DATI LOCALI di WarCouncil su questo PC? Verranno cancellati membri, raid, punti, copie cache, bozze e backup locali. Supabase e la chiave Guilds of WoW resteranno invariati. Questa operazione non si può annullare.')) return;
@@ -202,9 +221,9 @@
       $('cloud-import').disabled = true;
       $('cloud-restore').hidden = true;
       setStatus('Archivio locale azzerato', 'local');
-      window.alert('Dati locali eliminati (' + removed.length + ' archivi). Membri, punteggi, disponibilità e storico ora sono vuoti. Accedi a Supabase e scegli «Usa dati cloud» senza importare i dati locali.');
+      notify('Dati locali eliminati (' + removed.length + ' archivi). Accedi a Supabase e scegli «Usa dati cloud» senza importare i dati locali.');
     } catch (error) {
-      window.alert('Impossibile azzerare i dati locali: ' + errorText(error));
+      notify('Impossibile azzerare i dati locali: ' + errorText(error), 'error');
     }
   });
   $('cloud-open').addEventListener('click', () => $('cloud-dialog').showModal());

@@ -62,3 +62,29 @@ test('GoW: riconosce 429 e Retry-After senza reiterare richieste',async()=>{
     error=>error.code==='GOW_RATE_LIMIT'&&error.retryAfterMs>=120000&&/429/.test(error.message)
   );
 });
+
+test('GoW: gli orari con fuso vengono convertiti nella data locale', () => {
+  const { eventStart } = require('../src/gow-api.cjs');
+  const previous = process.env.TZ;
+  process.env.TZ = 'Europe/Rome';
+  try {
+    assert.deepEqual(eventStart({ startDate: '2027-01-04T23:30:00Z' }), { date: '2027-01-05', time: '00:30' });
+    assert.deepEqual(eventStart({ startDate: '2027-01-04T21:00:00' }), { date: '2027-01-04', time: '21:00' });
+    assert.deepEqual(eventStart({ date: '2027-01-04', startTime: '20:45' }), { date: '2027-01-04', time: '20:45' });
+    assert.equal(eventStart({ date: '2027-02-30' }), null);
+  } finally {
+    if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous;
+  }
+});
+
+test('GoW: il realm viene rimosso dal nome del personaggio', () => {
+  const { memberName } = require('../src/gow-api.cjs');
+  assert.equal(memberName({ characterFullName: 'Thrall-Firemaw' }), 'Thrall');
+  assert.equal(memberName({ character: { name: 'Jaina' } }), 'Jaina');
+  assert.equal(memberName({}), '');
+});
+
+test('GoW: chiave rifiutata (401) restituisce un messaggio chiaro', async () => {
+  const fetcher = async () => ({ ok: false, status: 401, headers: { get: () => null } });
+  await assert.rejects(() => fetchCalendar('key_for_test_1234', { fetcher, requestIntervalMs: 0 }), /non valida/);
+});

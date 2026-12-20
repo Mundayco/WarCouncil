@@ -50,3 +50,16 @@ test('i raid conclusi restano immutati quando non riguardano il membro rimosso',
   removeMember(state,'A');
   assert.equal(state.raids.x.memberRoles, undefined);
 });
+
+test('la rinomina conserva il vecchio nome come alias per le importazioni', () => {
+  const { renameMember } = require('../src/member-management.js');
+  const state = { members: [{ name: 'Thrallgod', role: 'TANK', offSpec: null, fixed: false, priority: 0 }], raids: {} };
+  assert.equal(renameMember(state, 'Thrallgod', 'Thrall').ok, true);
+  assert.deepEqual(state.members[0].aliases, ['Thrallgod']);
+  // Changing only the case is not a new identity.
+  assert.equal(renameMember(state, 'Thrall', 'THRALL').ok, true);
+  assert.deepEqual(state.members[0].aliases, ['Thrallgod']);
+  // Renaming back removes the alias that matches the current name.
+  assert.equal(renameMember(state, 'THRALL', 'Thrallgod').ok, true);
+  assert.deepEqual(state.members[0].aliases, ['THRALL']);
+});

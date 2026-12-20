@@ -1,59 +1,127 @@
-(function(){
-'use strict';
-const bridge=window.warCouncilGoW,engine=window.WarCouncilCalendarImport,store=window.WarCouncilStore;
-const $=id=>document.getElementById(id);
-if(!bridge||!engine||!store||!$('gow-status'))return;
-let latest=null,lastSignature=null;
-function say(message,hasError=false){$('gow-status').textContent=message;$('gow-status').classList.toggle('error',hasError);}
-function isCloudReady(){return !$('cloud-active').hidden;}
-function importCalendar(){
-  if(!latest)return;
-  if(!isCloudReady()){say('Dati GoW disponibili. Accedi a Supabase e seleziona «Usa dati cloud» per importare.');return;}
-  const signature=JSON.stringify(latest);
-  if(signature===lastSignature)return;
-  try{
-    const now=new Date(),date=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-    const merged=engine.mergeCalendar(store.snapshot(),latest,date);
-    if(merged.report.changed)store.applyCalendarSnapshot(merged.state);
-    lastSignature=signature;
-    const r=merged.report;
-    say('Guilds of WoW: '+(r.newRaids+r.updatedRaids)+' raid aggiornati, '+r.newMembers+' personaggi aggiunti, '+r.skippedConfirmed+' raid confermati protetti, '+r.skippedMultiple+' date con eventi multipli. I nuovi personaggi sono DPS provvisori; solo gli RSVP «Attending» risultano disponibili.');
-  }catch(e){say('Importazione non riuscita: '+(e.message||'formato API inatteso.'),true);}
-}
-function updateStatus(data){
-  if(data?.error){
-    const waiting=data.retryAfterSeconds>0?' Riprova tra circa '+data.retryAfterSeconds+' secondi.':'';
-    say(data.error+waiting,true);
+/* Guilds of WoW panel: key setup, sync status and import into the roster archive. */
+(function () {
+  'use strict';
+  const bridge = window.warCouncilGoW;
+  const engine = window.WarCouncilCalendarImport;
+  const store = window.WarCouncilStore;
+  const ui = window.WarCouncilUI;
+  const $ = id => document.getElementById(id);
+  if (!engine || !store || !$('gow-dialog')) return;
+
+  const dialog = $('gow-dialog');
+  $('gow-open').addEventListener('click', () => dialog.showModal());
+  $('gow-close').addEventListener('click', () => dialog.close());
+
+  let latest = null;
+  let lastSignature = null;
+  let configured = false;
+  let updatedAt = null;
+  const timeFormat = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+  function say(message, hasError = false) {
+    $('gow-status').textContent = message;
+    $('gow-status').classList.toggle('error', hasError);
+  }
+  function sidebar(text, mode) {
+    $('gow-sidebar-status').textContent = text;
+    $('gow-dot').dataset.mode = mode;
+  }
+  function showUpdated() {
+    $('gow-updated').textContent = updatedAt ? 'Ultima lettura: ' + timeFormat.format(new Date(updatedAt)) +
+      (latest ? ` · ${latest.loadedEvents} di ${latest.availableEvents} eventi futuri letti in questo ciclo` : '') : '';
+  }
+  const isCloudReady = () => !$('cloud-active').hidden;
+  const localToday = () => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+
+  function importCalendar() {
+    if (!latest) return;
+    if (!isCloudReady()) {
+      say('Eventi GoW pronti. Accedi a Supabase e scegli «Usa dati cloud» per importarli.');
+      sidebar('In attesa del cloud', 'pending');
+      return;
+    }
+    const signature = JSON.stringify(latest);
+    if (signature === lastSignature) return;
+    try {
+      const merged = engine.mergeCalendar(store.snapshot(), latest, localToday());
+      lastSignature = signature;
+      const report = merged.report;
+      if (report.changed) store.applyCalendarSnapshot(merged.state);
+      const parts = [];
+      if (report.newRaids) parts.push(report.newRaids + (report.newRaids === 1 ? ' nuovo raid' : ' nuovi raid'));
+      if (report.updatedRaids) parts.push(report.updatedRaids + ' aggiornati');
+      if (report.newMembers) parts.push(report.newMembers + ' nuovi personaggi (DPS da verificare)');
+      if (report.skippedConfirmed) parts.push(report.skippedConfirmed + ' confermati protetti');
+      if (report.skippedMultiple) parts.push(report.skippedMultiple + ' eventi nella stessa data ignorati');
+      const summary = parts.length ? parts.join(', ') : 'nessuna novità';
+      say('Calendario sincronizzato: ' + summary + '.');
+      sidebar('Sincronizzato ' + timeFormat.format(new Date()), 'online');
+      if (report.changed) ui?.notify('Guilds of WoW: ' + summary + '.', 'info');
+    } catch (error) {
+      say('Importazione non riuscita: ' + (error.message || 'formato API inatteso.'), true);
+      sidebar('Errore importazione', 'error');
+    }
+  }
+
+  function updateStatus(data) {
+    if (!data) return;
+    configured = !!data.configured;
+    if (data.updatedAt) updatedAt = data.updatedAt;
+    if (data.busy) {
+      say('Lettura degli eventi in corso (richieste scaglionate per rispettare i limiti API)…');
+      sidebar('Sincronizzazione…', 'busy');
+      return;
+    }
+    if (data.error) {
+      const wait = data.retryAfterSeconds > 0 ? ` Riprova tra circa ${data.retryAfterSeconds} secondi.` : '';
+      say(data.error + wait, true);
+      sidebar(configured ? 'Errore di sincronizzazione' : 'Non collegato', configured ? 'error' : 'off');
+      showUpdated();
+      return;
+    }
+    if (data.calendar) {
+      latest = data.calendar;
+      lastSignature = null;
+      showUpdated();
+      importCalendar();
+      return;
+    }
+    say(configured ? 'GoW collegato. Avvia la sincronizzazione degli eventi.' : 'Inserisci la chiave API di Guilds of WoW per sincronizzare il calendario.');
+    sidebar(configured ? 'Collegato' : 'Non collegato', configured ? 'pending' : 'off');
+    showUpdated();
+  }
+
+  async function runSync() {
+    const data = await bridge.sync();
+    if (data.busy) say('Una sincronizzazione è già in corso.');
+    else if (data.cooldown) say(`Sincronizzazione limitata per rispettare GoW: riprova tra ${data.retryAfterSeconds || 60} secondi.`);
+    else updateStatus(data);
+  }
+
+  if (!bridge) {
+    say('Integrazione Guilds of WoW non disponibile in questa finestra.', true);
+    $('gow-sync').disabled = true;
+    $('gow-connect').disabled = true;
     return;
   }
-  if(data?.calendar){latest=data.calendar;lastSignature=null;importCalendar();}
-}
-bridge.onUpdate(updateStatus);
-$('gow-connect').addEventListener('click',async()=>{
-  try{
-    const key=$('gow-key').value.trim();
-    await bridge.configure(key);
-    $('gow-key').value='';
-    say('Chiave GoW salvata sul PC. Lettura API in corso, con richieste scaglionate.');
-    const data=await bridge.sync();
-    if(data.busy)say('La lettura API è già in corso.');
-    else if(data.cooldown)say('Sincronizzazione limitata per rispettare GoW. Riprova tra '+data.retryAfterSeconds+' secondi.');
-    else updateStatus(data);
-  }catch(e){say(e.message||'Connessione GoW non riuscita.',true);}
-});
-$('gow-sync').addEventListener('click',async()=>{
-  try{
-    say('Sincronizzazione Guilds of WoW in corso (richieste scaglionate)...');
-    const data=await bridge.sync();
-    if(data.busy)say('Una sincronizzazione è già in corso.');
-    else if(data.cooldown)say('Limite temporaneo GoW: nessuna nuova richiesta inviata. Riprova tra '+(data.retryAfterSeconds||60)+' secondi.');
-    else updateStatus(data);
-  }catch(e){say(e.message||'Sincronizzazione GoW non riuscita.',true);}
-});
-window.addEventListener('warcouncil:cloud-ready',()=>{lastSignature=null;importCalendar();});
-void bridge.status().then(data=>{
-  if(data.error){updateStatus(data);return;}
-  if(data.calendar){latest=data.calendar;importCalendar();}
-  else say(data.configured?'GoW collegato. Avvia la sincronizzazione degli eventi.':'Inserisci la chiave API di Guilds of WoW per sincronizzare il calendario, senza addon.');
-}).catch(e=>say(e.message,true));
+
+  bridge.onUpdate(updateStatus);
+  $('gow-connect').addEventListener('click', async () => {
+    try {
+      await bridge.configure($('gow-key').value.trim());
+      $('gow-key').value = '';
+      say('Chiave salvata sul PC. Lettura API in corso…');
+      await runSync();
+    } catch (error) {
+      say(error.message || 'Connessione GoW non riuscita.', true);
+    }
+  });
+  $('gow-sync').addEventListener('click', async () => {
+    try { await runSync(); } catch (error) { say(error.message || 'Sincronizzazione GoW non riuscita.', true); }
+  });
+  window.addEventListener('warcouncil:cloud-ready', () => { lastSignature = null; importCalendar(); });
+  bridge.status().then(updateStatus).catch(error => say(error.message, true));
 })();

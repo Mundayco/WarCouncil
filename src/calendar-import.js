@@ -1,45 +1,112 @@
-(function(root,factory){const v=factory();if(typeof module==='object'&&module.exports)module.exports=v;else root.WarCouncilCalendarImport=v;})(typeof window!=='undefined'?window:globalThis,function(){
-'use strict';
-const accepted=new Set([1,3,6]),validStatuses=new Set([0,1,2,3,4,5,6,7,8]);
-const isDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
-function mergeCalendar(original,exportData,today){
- if(!original||!Array.isArray(original.members)||!original.raids||typeof original.raids!=='object'||Array.isArray(original.raids))throw Error('Archivio roster non valido.');
- if(!exportData||exportData.version!==1||!Array.isArray(exportData.events)||exportData.events.length>200)throw Error('Formato calendario WoW non valido.');
- const state=JSON.parse(JSON.stringify(original));
- const report={changed:false,newMembers:0,newRaids:0,updatedRaids:0,unchanged:0,skippedConfirmed:0,skippedIncomplete:0,skippedMultiple:0,skippedInvalid:0};
- const groups=new Map();
- for(const ev of exportData.events){
-  if(!ev||!isDate(ev.date)||ev.date<today||typeof ev.title!=='string'||typeof ev.id!=='string'||!Array.isArray(ev.invites)||ev.invites.length>150){report.skippedInvalid++;continue;}
-  if(!ev.complete){report.skippedIncomplete++;continue;}
-  if(!groups.has(ev.date))groups.set(ev.date,[]);
-  groups.get(ev.date).push(ev);
- }
- const members=new Set(state.members.map(m=>m.name.toLocaleLowerCase('it')));
- for(const [date,events] of groups){
-  if(events.length!==1){report.skippedMultiple+=events.length;continue;}
-  const ev=events[0],existing=state.raids[date];
-  if(existing&&(existing.confirmed||existing.completed)){report.skippedConfirmed++;continue;}
-  const seen=new Set(),invites=[];
-  for(const inv of ev.invites){
-   if(!inv||typeof inv.name!=='string'||!inv.name.trim()||inv.name.trim().length>60||!validStatuses.has(Number(inv.status)))continue;
-   const name=inv.name.trim(),key=name.toLocaleLowerCase('it');if(seen.has(key))continue;seen.add(key);invites.push({name,status:Number(inv.status)});
+/* Merges Guilds of WoW events and RSVPs into the roster archive. Pure function, no I/O. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.WarCouncilCalendarImport = api;
+})(typeof window !== 'undefined' ? window : globalThis, function () {
+  'use strict';
+
+  const ATTENDING = 1;
+  const VALID_STATUSES = new Set([0, 1, 2]);
+  const MAX_EVENTS = 200;
+  const MAX_INVITES = 300;
+
+  const keyOf = name => name.toLocaleLowerCase('it');
+  const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value + 'T12:00:00Z')) && new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) === value;
+  // WoW character names cannot contain "-": anything after it is the realm.
+  const cleanName = value => typeof value === 'string' ? value.split('-')[0].trim() : '';
+  const sameSet = (a, b) => a.length === b.length && a.every(item => b.includes(item));
+
+  // Case-insensitive lookup of existing characters, including names they had before a rename.
+  function memberIndex(members) {
+    const index = new Map();
+    for (const member of members) {
+      for (const alias of Array.isArray(member.aliases) ? member.aliases : []) {
+        if (typeof alias === 'string' && alias.trim()) index.set(keyOf(alias.trim()), member.name);
+      }
+    }
+    // Current names always win over old aliases.
+    for (const member of members) index.set(keyOf(member.name), member.name);
+    return index;
   }
-  invites.sort((a,b)=>a.name.localeCompare(b.name,'it'));
-  const fingerprint=JSON.stringify({id:ev.id,date,title:ev.title,time:ev.time,invites});
-  if(existing&&existing.wowCalendar?.fingerprint===fingerprint){report.unchanged++;continue;}
-  const raid=existing||{size:20,composition:null,available:[],selected:[],proposed:false,confirmed:false,completed:false,attended:[],assignedRoles:{}};
-  raid.available=invites.filter(i=>accepted.has(i.status)).map(i=>i.name);
-  raid.selected=[];raid.assignedRoles={};raid.proposed=false;
-  raid.wowCalendar={id:ev.id,title:ev.title,time:String(ev.time||''),fingerprint,invites};
-  state.raids[date]=raid;
-  if(existing)report.updatedRaids++;else report.newRaids++;
-  report.changed=true;
-  for(const {name} of invites){
-   const key=name.toLocaleLowerCase('it');
-   if(!members.has(key)){state.members.push({name,role:'DPS',offSpec:null,fixed:false,priority:0});members.add(key);report.newMembers++;}
+
+  function sizeFromTitle(title) {
+    const match = String(title).match(/(?:^|\D)(10|20|40)(?:\D|$)/);
+    return match ? Number(match[1]) : 20;
   }
- }
- return {state,report};
-}
-return {mergeCalendar};
+
+  function newRaid(title) {
+    return { size: sizeFromTitle(title), composition: null, available: [], selected: [], proposed: false,
+      confirmed: false, completed: false, attended: [], assignedRoles: {} };
+  }
+
+  function mergeCalendar(original, exportData, today) {
+    if (!original || !Array.isArray(original.members) || !original.raids || typeof original.raids !== 'object' || Array.isArray(original.raids)) {
+      throw new Error('Archivio roster non valido.');
+    }
+    if (!exportData || exportData.version !== 1 || !Array.isArray(exportData.events) || exportData.events.length > MAX_EVENTS) {
+      throw new Error('Formato calendario non valido.');
+    }
+    const state = JSON.parse(JSON.stringify(original));
+    const report = { changed: false, newMembers: 0, newRaids: 0, updatedRaids: 0, unchanged: 0,
+      skippedConfirmed: 0, skippedIncomplete: 0, skippedMultiple: 0, skippedInvalid: 0, dates: [] };
+
+    const groups = new Map();
+    for (const event of exportData.events) {
+      if (!event || !isDate(event.date) || event.date < today || typeof event.title !== 'string' || typeof event.id !== 'string' ||
+        !Array.isArray(event.invites) || event.invites.length > MAX_INVITES) { report.skippedInvalid++; continue; }
+      if (!event.complete) { report.skippedIncomplete++; continue; }
+      if (!groups.has(event.date)) groups.set(event.date, []);
+      groups.get(event.date).push(event);
+    }
+
+    const index = memberIndex(state.members);
+    for (const [date, events] of groups) {
+      if (events.length !== 1) { report.skippedMultiple += events.length; continue; }
+      const event = events[0];
+      const existing = state.raids[date];
+      if (existing && (existing.confirmed || existing.completed)) { report.skippedConfirmed++; continue; }
+
+      const seen = new Set();
+      const invites = [];
+      for (const invite of event.invites) {
+        const name = cleanName(invite?.name);
+        const status = Number(invite?.status);
+        if (!name || name.length > 60 || !VALID_STATUSES.has(status) || seen.has(keyOf(name))) continue;
+        seen.add(keyOf(name));
+        invites.push({ name, status });
+      }
+      invites.sort((a, b) => a.name.localeCompare(b.name, 'it'));
+      const fingerprint = JSON.stringify({ id: event.id, date, title: event.title, time: event.time, invites });
+      if (existing?.wowCalendar?.fingerprint === fingerprint) { report.unchanged++; continue; }
+
+      // New GoW characters join the guild as provisional DPS; known ones keep their exact spelling.
+      for (const { name } of invites) {
+        if (index.has(keyOf(name))) continue;
+        state.members.push({ name, role: 'DPS', offSpec: null, fixed: false, priority: 0, provisional: true });
+        index.set(keyOf(name), name);
+        report.newMembers++;
+      }
+      const available = invites.filter(invite => invite.status === ATTENDING).map(invite => index.get(keyOf(invite.name)));
+
+      const raid = existing || newRaid(event.title);
+      // Keep a draft roster if the RSVP change does not alter who is available.
+      if (!existing || !sameSet(raid.available || [], available)) {
+        raid.available = available;
+        raid.selected = [];
+        raid.assignedRoles = {};
+        raid.proposed = false;
+      }
+      raid.wowCalendar = { id: event.id, title: event.title, time: String(event.time || ''), fingerprint, invites };
+      state.raids[date] = raid;
+      if (existing) report.updatedRaids++;
+      else report.newRaids++;
+      report.dates.push(date);
+      report.changed = true;
+    }
+    return { state, report };
+  }
+
+  return { mergeCalendar, sizeFromTitle };
 });
