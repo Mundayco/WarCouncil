@@ -1,4 +1,4 @@
-# WarCouncil v0.5.0
+# WarCouncil v0.6.0
 
 Gestione desktop dei roster per i raid di WoW Forever (Electron).
 
@@ -62,7 +62,7 @@ Il raid da 40 richiede una composizione esplicita, perché non è stata ancora c
 - Punteggi mantenuti nell'intervallo **0–999**; valori iniziali pari a 0 e modificabili dagli Officer.
 - Tank e Healer fissi **non** partecipano alla rotazione a punti.
 
-Le preferenze e i roster sono salvati in `localStorage` sul computer. Non esiste ancora sincronizzazione, backup automatico o importazione da Discord.
+Senza configurazione cloud, WarCouncil continua a salvare i roster in `localStorage`. Dalla v0.6.0 è disponibile la sincronizzazione opzionale con Supabase. Non esiste ancora importazione da Discord.
 
 ## Requisiti e avvio
 
@@ -83,3 +83,32 @@ npm run check
 ## Note di migrazione
 
 I membri già registrati nella versione precedente vengono importati come **DPS**, perché non avevano un ruolo registrato: controlla e correggi i Tank e gli Healer prima di generare nuovi roster. I dati precedenti rimangono nel `localStorage` dell'applicazione.
+
+## Supabase (v0.6.0) — sincronizzazione tra Officer
+
+La v0.6.0 aggiunge la sincronizzazione cloud **opzionale**. WarCouncil resta utilizzabile offline senza login. In modalità cloud conserva i campi esistenti: membri, Main Spec, Off Spec, titolari, priorità DPS, disponibilità, roster e storico.
+
+### Prima configurazione (una sola volta per progetto Supabase)
+
+1. Crea un progetto Supabase (si consiglia un progetto separato) dalla [dashboard Supabase](https://supabase.com/dashboard).
+2. Apri **SQL Editor**, copia e avvia tutto il file `supabase/migrations/20261220000000_warcouncil.sql` (crea le tabelle, i criteri RLS e le funzioni RPC).
+3. Vai in **Authentication → Users** e crea l'utente proprietario con email e password, confermandone l'indirizzo se richiesto. Per gli altri Officer crea prima i rispettivi utenti Auth.
+4. In **Project Settings → API Keys** (oppure nel pannello **Connect** del progetto), recupera la **Project URL** e la **publishable key** (`sb_publishable_...`) o la vecchia `anon` key. **Non utilizzare mai una service_role o secret key nell'app Electron.**
+5. Avvia WarCouncil; dalla sidebar fai clic su **Supabase / Officer**. Inserisci URL e chiave pubblica, salva e accedi.
+6. Se sei il primo Officer, crea la gilda e selezionala. Se la tua installazione ha già membri e raid locali, premi **Importa dati locali**; altrimenti scegli **Usa dati cloud**. La migrazione **non** parte automaticamente.
+7. Per autorizzare altri Officer, crea i loro utenti in Authentication → Users, poi dall'account proprietario usa **Autorizza Officer** con la loro email. Gli Officer entrano con le proprie credenziali e selezionano la stessa gilda.
+
+### Funzionamento e sicurezza
+
+- La password e i token di sessione rimangono in memoria e non vengono salvati su disco. Gli Officer devono effettuare il login a ogni nuovo avvio. In locale si salvano solo URL e **chiave pubblica** del progetto.
+- Il database applica **Row Level Security**: ogni Officer autenticato può vedere solamente le gilde alle quali è stato autorizzato. Scritture consentite solo tramite le RPC protette. Nessun segreto di amministrazione è presente nel codice.
+- La modifica del roster viene sincronizzata automaticamente dopo un breve intervallo; le modifiche degli altri Officer vengono ricontrollate ogni 12 secondi. È **polling**, non Supabase Realtime WebSocket.
+- Ogni salvataggio cloud include la revisione precedentemente letta: se un altro Officer ha modificato gli stessi dati, la scrittura viene rifiutata. L'app mostra un **conflitto**, conserva la copia locale e richiede un intervento esplicito, senza sovrascrivere i dati condivisi.
+- La chiave di salvataggio locale originale `warcouncil-rosters-v1` resta invariata. Le copie di ogni gilda cloud sono separate per ID. Le modifiche in sospeso hanno una cache locale separata, recuperabile dalla finestra Supabase.
+- Una connessione Internet è necessaria per sincronizzare. Se Supabase non è configurato o non raggiungibile, WarCouncil continua a funzionare con la propria copia locale; gli aggiornamenti non ancora inviati restano segnalati.
+
+### Limiti noti
+
+- L'integrazione richiede l'esecuzione **manuale** della migration SQL sul progetto scelto. Aggiungere solo il codice su GitHub non installa il database remoto.
+- Più Officer che modificano contemporaneamente la stessa gilda possono generare conflitti. Per ora il recupero è manuale e non esiste un sistema automatico di merge delle modifiche.
+- L'accesso rimane attivo soltanto durante la sessione dell'app. Non esiste un sistema di self-registration: gli utenti vengono creati nella dashboard Supabase, dall'amministratore del progetto.

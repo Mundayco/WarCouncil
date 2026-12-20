@@ -325,3 +325,25 @@ h2 { font-size:17px; letter-spacing:-.3px; margin:0; color:#f0f0ef; }
   }
   .member-actions button { font-size:10px; }
 }
+
+/* v0.6.0: Supabase cloud, separate from the three Raid Leader pages */
+.cloud-sidebar { margin-top:auto; padding:16px 6px 6px; border-top:1px solid #29313b; }
+.cloud-sidebar p { margin:0 0 9px; font-size:11px; color:#aab8bf; overflow-wrap:anywhere; }
+.cloud-sidebar p[data-mode="online"] { color:#7ee0aa; }
+.cloud-sidebar p[data-mode="pending"] { color:#f1bf74; }
+.cloud-sidebar p[data-mode="error"] { color:#ffb1b1; }
+.cloud-sidebar button { width:100%; min-height:36px; font-size:11px; padding:7px; }
+.cloud-dialog { width:min(660px,calc(100vw - 32px)); max-width:none; max-height:min(86vh,900px); overflow-y:auto; color:#efebe6; padding:22px; background:linear-gradient(145deg,#18232f,#0e1721); border:1px solid #66543c; border-radius:13px; box-shadow:0 20px 70px #000b; }
+.cloud-dialog::backdrop { background:#030810d9; }
+.cloud-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.cloud-dialog h2 { color:#f3cb90; }
+.cloud-dialog h3 { font-size:14px; color:#efd3a7; margin:0; }
+.cloud-dialog .cloud-explanation { color:#c1cad3; font-size:12px; line-height:1.55; }
+.cloud-config-form { margin-top:14px; padding:15px; border:1px solid #2e3b49; background:#101a25; border-radius:9px; display:grid; gap:10px; }
+.cloud-config-form label { display:grid; gap:6px; color:#c7d0d9; font-size:12px; }
+.cloud-config-form .btn { justify-self:start; }
+.cloud-config-form .cloud-help { margin:0; font-size:12px; color:#9dacbb; line-height:1.5; }
+.cloud-user { display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap; }
+.cloud-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.cloud-feedback { min-height:18px; font-size:12px; color:#9bd9ab; margin-bottom:0; line-height:1.5; }
+.cloud-feedback.error { color:#ffaaaa; }

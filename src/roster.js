@@ -65,7 +65,37 @@ function el(tag, className = '', content = null) {
   if (content !== null) node.textContent = content;
   return node;
 }
-function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
+let activeStorageKey = storageKey;
+let saveHandler = null;
+function save() {
+  localStorage.setItem(activeStorageKey, JSON.stringify(state));
+  if (saveHandler) saveHandler();
+}
+function normalizeMembers(raw) {
+  return (Array.isArray(raw) ? raw : []).map(member => ({
+    name: String(member.name || ''),
+    role: engine.ROLES.includes(member.role) ? member.role : 'DPS',
+    offSpec: engine.ROLES.includes(member.offSpec) && member.offSpec !== member.role ? member.offSpec : null,
+    fixed: !!member.fixed && (member.role === 'TANK' || member.role === 'HEALER'),
+    priority: Number.isInteger(Number(member.priority)) ? Math.max(0, Math.min(999, Number(member.priority))) : 0,
+  }));
+}
+window.WarCouncilStore = {
+  snapshot: () => JSON.parse(JSON.stringify(state)),
+  setSaveHandler: handler => { saveHandler = handler; },
+  replace(next, storage = storageKey) {
+    if (!next || !Array.isArray(next.members) || !next.raids || typeof next.raids !== 'object' || Array.isArray(next.raids)) {
+      throw new Error('Dati di gilda non validi.');
+    }
+    state.members = normalizeMembers(next.members);
+    state.raids = JSON.parse(JSON.stringify(next.raids));
+    activeStorageKey = storage;
+    localStorage.setItem(activeStorageKey, JSON.stringify(state));
+    renderMembers();
+    renderRaid();
+    renderHistory();
+  },
+};
 function availableMemberNames(raid) { return new Set(raid.available); }
 function memberWithName(name) { return state.members.find(member => member.name === name); }
 function attendanceCount(name) {
