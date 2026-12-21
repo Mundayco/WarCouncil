@@ -1,4 +1,5 @@
-/* Browser-side Supabase REST client for WarCouncil. Stores no login credentials. */
+/* Browser-side Supabase REST client for WarCouncil. Never stores the password: the
+   caller persists only the refresh token, reported through onSession. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -36,6 +37,9 @@
       this.key = null;
       this.session = null;
       this.refreshing = null;
+      // Called with the new session (or null on logout). Supabase rotates refresh
+      // tokens on every refresh, so the stored one must follow each change.
+      this.onSession = null;
     }
     configure(url, key) {
       const config = validateConfig(url, key);
@@ -71,6 +75,7 @@
       if (!data || !data.access_token || !data.refresh_token) throw new Error('Risposta di autenticazione non valida.');
       this.session = { access: data.access_token, refresh: data.refresh_token,
         expires: Date.now() + (Number(data.expires_in) || 3600) * 1000 };
+      this.onSession?.({ url: this.url, refresh: this.session.refresh });
     }
     async login(email, password) {
       const data = await this.fetchJson('/auth/v1/token?grant_type=password', {
@@ -79,7 +84,19 @@
       this.setSession(data);
       return data.user && data.user.email;
     }
-    logout() { this.session = null; }
+    // Restores a login from a stored refresh token; returns the account email.
+    async resume(refreshToken) {
+      if (typeof refreshToken !== 'string' || !refreshToken) throw new Error('Sessione salvata non valida.');
+      const data = await this.fetchJson('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', body: { refresh_token: refreshToken }
+      });
+      this.setSession(data);
+      return data.user && data.user.email;
+    }
+    logout() {
+      this.session = null;
+      this.onSession?.(null);
+    }
     async accessToken() {
       if (!this.session) throw new Error('Effettua l’accesso prima di continuare.');
       if (this.session.expires - Date.now() > 90000) return this.session.access;

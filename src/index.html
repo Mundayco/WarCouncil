@@ -10,7 +10,6 @@
   <script src="member-management.js" defer></script>
   <script src="cloud-api.js" defer></script>
   <script src="roster.js" defer></script>
-  <script src="local-reset.js" defer></script>
   <script src="cloud-ui.js" defer></script>
   <script src="calendar-import.js" defer></script>
   <script src="gow-ui.js" defer></script>
@@ -41,16 +40,15 @@
       <div class="connections" aria-label="Connessioni">
         <div class="connections-title">CONNESSIONI</div>
         <button id="cloud-open" class="connection" type="button" title="Sincronizzazione Supabase tra Officer">
-          <span class="connection-dot" id="cloud-dot" data-mode="local" aria-hidden="true"></span>
-          <span class="connection-text"><strong>Supabase</strong><small id="cloud-status" role="status" data-mode="local">Salvataggio locale</small></span>
+          <span class="connection-dot" id="cloud-dot" data-mode="busy" aria-hidden="true"></span>
+          <span class="connection-text"><strong>Supabase</strong><small id="cloud-status" role="status" data-mode="busy">Connessione…</small></span>
         </button>
         <button id="gow-open" class="connection" type="button" title="Calendario Guilds of WoW">
           <span class="connection-dot" id="gow-dot" data-mode="off" aria-hidden="true"></span>
           <span class="connection-text"><strong>Guilds of WoW</strong><small id="gow-sidebar-status">Non collegato</small></span>
         </button>
-        <button id="local-reset" class="link-danger" type="button" title="Elimina soltanto i roster e gli storici salvati su questo PC">Azzera dati locali</button>
       </div>
-      <div class="sidebar-version">WARCOUNCIL <strong>v0.10.0</strong></div>
+      <div class="sidebar-version">WARCOUNCIL <strong>v0.11.0</strong></div>
     </aside>
 
     <div class="app-main">
@@ -234,25 +232,16 @@
 
   <dialog id="cloud-dialog" class="app-dialog" aria-labelledby="cloud-title">
     <div class="dialog-head"><h2 id="cloud-title">Sincronizzazione Supabase</h2><button id="cloud-close" type="button" class="btn btn-muted btn-small">Chiudi</button></div>
-    <p class="dialog-explanation">Un unico archivio condiviso tra gli Officer per membri, disponibilità, roster e storico. I dati locali restano intatti finché non scegli esplicitamente di importarli.</p>
+    <p class="dialog-explanation">Un unico archivio condiviso tra gli Officer per membri, disponibilità, roster e storico. I dati vivono solo su Supabase: accedi una volta e WarCouncil ricorderà l’accesso a ogni avvio.</p>
     <form id="cloud-login" class="dialog-section">
       <h3>Accedi come Officer</h3>
       <label>Email <input id="cloud-email" type="email" autocomplete="username" required></label>
       <label>Password <input id="cloud-password" type="password" autocomplete="current-password" required></label>
       <button class="btn btn-gold" type="submit">Accedi</button>
-      <p class="dialog-help">L’account va creato in Supabase → Authentication → Users. La password non viene salvata da WarCouncil.</p>
+      <p class="dialog-help">L’account va creato in Supabase → Authentication → Users. La password non viene salvata: WarCouncil conserva solo il token di sessione, cifrato dal sistema operativo su questo PC.</p>
     </form>
     <div id="cloud-authenticated" hidden>
       <p class="cloud-user">Connesso come <strong id="cloud-user"></strong> <button id="cloud-logout" class="btn btn-muted btn-small" type="button">Esci</button></p>
-      <div id="cloud-preview" class="dialog-section" hidden>
-        <h3>Archivio raid</h3>
-        <p id="cloud-summary" class="dialog-help"></p>
-        <div class="dialog-actions dialog-actions-start">
-          <button id="cloud-use" type="button" class="btn btn-gold">Usa dati cloud</button>
-          <button id="cloud-import" type="button" class="btn btn-gold-outline">Importa dati locali</button>
-          <button id="cloud-restore" type="button" class="btn btn-muted" hidden>Ripristina bozza locale</button>
-        </div>
-      </div>
       <div id="cloud-active" class="dialog-section" hidden>
         <h3>Sincronizzazione attiva</h3>
         <p class="dialog-help">Le modifiche si salvano automaticamente; i cambi degli altri Officer vengono controllati ogni 12 secondi. In caso di conflitto su modifiche manuali nulla viene sovrascritto senza conferma.</p>

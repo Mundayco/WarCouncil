@@ -68,3 +68,27 @@ test('non accetta id gilda o revisione malformati', async () => {
   await assert.rejects(() => api.save('not-a-uuid', 0, {}), /Versione cloud/);
   await assert.rejects(() => api.save(uuid, -1, {}), /Versione cloud/);
 });
+
+test('sessione: login e refresh notificano il token ruotato, logout lo cancella', async () => {
+  let n = 0;
+  const fetcher = async target => {
+    if (target.includes('grant_type=password')) return json({ access_token: 'a1', refresh_token: 'r1', expires_in: 3600, user: { email: 'o@example.com' } });
+    if (target.includes('grant_type=refresh_token')) { n++; return json({ access_token: 'a' + (n + 1), refresh_token: 'r' + (n + 1), expires_in: 3600, user: { email: 'o@example.com' } }); }
+    throw new Error('Unexpected request: ' + target);
+  };
+  const client = new CloudApi(fetcher);
+  client.configure(url, key);
+  const seen = [];
+  client.onSession = data => seen.push(data);
+  await client.login('o@example.com', 'pw');
+  assert.equal(await client.resume('r1'), 'o@example.com');
+  client.logout();
+  assert.deepEqual(seen, [{ url, refresh: 'r1' }, { url, refresh: 'r2' }, null]);
+  assert.ok(!JSON.stringify(seen).includes('pw'));
+});
+test('sessione: token scaduto rifiutato con stato 400', async () => {
+  const client = new CloudApi(async () => json({ error: 'invalid_grant', error_description: 'Invalid Refresh Token' }, 400));
+  client.configure(url, key);
+  await assert.rejects(client.resume('old'), error => error.status === 400);
+  await assert.rejects(client.resume(''), /non valida/);
+});

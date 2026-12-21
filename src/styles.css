@@ -128,8 +128,6 @@ input::placeholder { color: #6d7887; }
 #cloud-status[data-mode="online"] { color: #8fdcac; }
 #cloud-status[data-mode="pending"] { color: var(--warn); }
 #cloud-status[data-mode="error"] { color: var(--danger); }
-.link-danger { justify-self: start; background: none; border: 0; padding: 4px 6px; color: #c98a8f; font-size: 11px; text-decoration: underline dotted; text-underline-offset: 3px; }
-.link-danger:hover { color: #ffb5b9; }
 .sidebar-version { font-size: 10px; letter-spacing: .6px; color: #5e6a78; padding: 0 6px; display: flex; justify-content: space-between; }
 .sidebar-version strong { color: #b8956a; }
 
@@ -231,6 +229,7 @@ h1 { margin: 3px 0 0; color: #f5ce92; font: 700 30px/1.1 var(--serif); letter-sp
 .role-entry-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 650; }
 .entry-meta { color: #b9c3cd; white-space: nowrap; font-size: 11px; font-weight: 600; }
 .entry-star { color: #f3ba5a; font-size: 13px; }
+.ilvl-badge { flex: none; color: #c9b8f0; background: #3d2d6b40; border: 1px solid #6a5799; border-radius: 5px; padding: 1px 5px; font-size: 9.5px; font-weight: 800; letter-spacing: .3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .offspec-badge { color: #b8e3fc; background: #274f6b70; border: 1px solid #4e829d; border-radius: 5px; padding: 1px 5px; font-size: 9.5px; font-weight: 800; letter-spacing: .3px; white-space: nowrap; }
 .role-entry-action {
   flex: none; display: grid; place-items: center; min-width: 76px; height: 26px; padding: 0 7px; border-radius: 6px;
@@ -399,7 +398,7 @@ h1 { margin: 3px 0 0; color: #f5ce92; font: 700 30px/1.1 var(--serif); letter-sp
 @media (max-width: 1200px) {
   .app-shell { grid-template-columns: 72px minmax(0, 1fr); }
   .brand { justify-content: center; padding: 0; }
-  .brand-text, .nav-label, .connections-title, .connection-text, .sidebar-version, .link-danger { display: none; }
+  .brand-text, .nav-label, .connections-title, .connection-text, .sidebar-version { display: none; }
   .nav-item, .connection { justify-content: center; padding: 10px 0; }
   .nav-symbol { font-size: 20px; }
   .connection-dot { width: 10px; height: 10px; }

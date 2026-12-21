@@ -80,7 +80,7 @@ test('roster GoW: aggiunge i nuovi, aggiorna i provvisori, non tocca i membri gi
     { name: 'TANK', role: 'DPS' }, { name: 'Healz', role: 'HEALER' }, { name: 'Nuovo', role: 'TANK' }, { name: 'Boh', role: null },
   ] };
   const { state, report } = mergeRoster(start, roster);
-  assert.deepEqual(report, { changed: true, newMembers: 2, confirmedMembers: 1, unchanged: 1, skippedInvalid: 0 });
+  assert.deepEqual(report, { changed: true, newMembers: 2, confirmedMembers: 1, itemLevels: 0, unchanged: 1, skippedInvalid: 0 });
   assert.deepEqual(state.members.find(m => m.name === 'Tank'), start.members[0]);
   const healz = state.members.find(m => m.name === 'healz');
   assert.equal(healz.role, 'HEALER');
@@ -90,4 +90,17 @@ test('roster GoW: aggiunge i nuovi, aggiorna i provvisori, non tocca i membri gi
   assert.equal(state.members.find(m => m.name === 'Boh').role, 'DPS');
   assert.equal(mergeRoster(state, roster).report.changed, false);
   assert.throws(() => mergeRoster(start, { version: 2, members: [] }), /non valido/);
+});
+
+test('roster GoW: l’item level si aggiorna anche per i membri verificati, senza toccare il ruolo', () => {
+  const { mergeRoster } = require('../src/calendar-import.js');
+  const start = { members: [{ name: 'Tank', role: 'TANK', offSpec: null, fixed: true, priority: 2, itemLevel: 58 }], raids: {} };
+  const roster = ilvl => ({ version: 1, level: 60, total: 2, members: [{ name: 'Tank', role: 'DPS', itemLevel: ilvl }, { name: 'Nuovo', role: 'HEALER', itemLevel: 55 }] });
+  const { state, report } = mergeRoster(start, roster(61));
+  assert.equal(report.itemLevels, 1);
+  assert.deepEqual(state.members[0], { ...start.members[0], itemLevel: 61 });
+  assert.equal(state.members.find(m => m.name === 'Nuovo').itemLevel, 55);
+  assert.equal(mergeRoster(state, roster(61)).report.changed, false);
+  // A missing item level never erases the known one.
+  assert.equal(mergeRoster(state, roster(null)).state.members[0].itemLevel, 61);
 });

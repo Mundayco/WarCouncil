@@ -12,10 +12,19 @@ test('unico archivio: nessuna creazione gilda nel client',()=>{
   }
   assert.equal(typeof new CloudApi().createGuild,'undefined');
 });
-test('l’account vede l’archivio unico e l’importazione resta esplicita',()=>{
+test('solo Supabase: nessuna modalità locale né importazione di dati locali',()=>{
   assert.match(ui,/guilds\.length !== 1/);
-  assert.match(ui,/await loadGuildPreview\(\)/);
-  assert.match(html,/id="cloud-import"/);
-  assert.match(html,/id="cloud-use"/);
+  for(const id of ['cloud-import','cloud-use','cloud-restore','cloud-preview','local-reset']){
+    assert.doesNotMatch(html,new RegExp('id="'+id+'"'));
+  }
+  assert.doesNotMatch(html,/local-reset\.js/);
   assert.match(html,/id="cloud-officer-add"/);
+  const roster=fs.readFileSync(path.join(__dirname,'../src/roster.js'),'utf8');
+  assert.doesNotMatch(roster,/warcouncil-rosters-v1/);
+  assert.doesNotMatch(roster,/localStorage/);
+});
+test('l’accesso viene ripreso all’avvio dal token salvato',()=>{
+  assert.match(ui,/sessionStore\.load\(\)/);
+  assert.match(ui,/api\.resume\(/);
+  assert.match(ui,/api\.onSession\s*=/);
 });

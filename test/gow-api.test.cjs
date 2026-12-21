@@ -91,7 +91,7 @@ test('GoW: chiave rifiutata (401) restituisce un messaggio chiaro', async () => 
 test('GoW roster: solo livello 60, ruolo dalla spec, una sola richiesta',async()=>{
   const urls=[];
   const fetcher=async url=>{urls.push(url);return json({success:true,data:{roster:[
-    {name:'Moirainê Sedai',level:60,specRoleId:2,specRoleName:'Healer',className:'Druid',guildRankText:'Guild Master'},
+    {name:'Moirainê Sedai',level:60,specRoleId:2,specRoleName:'Healer',className:'Druid',guildRankText:'Guild Master',averageItemLevel:58,averageItemLevelEquipped:60.6},
     {name:'Grosso',level:60,specRoleId:1,specRoleName:'Tank',className:'Warrior'},
     {name:'Lama',level:60,specRoleId:3,specRoleName:'Damage',className:'Rogue'},
     {name:'Senzanome',level:60,specRoleId:1},
@@ -106,4 +106,13 @@ test('GoW roster: solo livello 60, ruolo dalla spec, una sola richiesta',async()
 test('GoW roster: struttura ignota non importa nulla',()=>{
   assert.throws(()=>normalizeRoster({success:true,data:{unexpected:1}}),/non riconosciuta/);
   assert.throws(()=>normalizeRoster({success:true,data:{roster:[{foo:1}]}}),/non riconosciuto/);
+});
+test('GoW roster: item level equipaggiato arrotondato, assente se non valido',()=>{
+  const out=normalizeRoster({success:true,data:{roster:[
+    {name:'A',level:60,specRoleId:3,averageItemLevelEquipped:60.6,averageItemLevel:58},
+    {name:'B',level:60,specRoleId:3,averageItemLevel:55},
+    {name:'C',level:60,specRoleId:3},
+    {name:'D',level:60,specRoleId:3,averageItemLevelEquipped:'x'}
+  ]}});
+  assert.deepEqual(out.members.map(m=>m.itemLevel),[61,55,null,null]);
 });

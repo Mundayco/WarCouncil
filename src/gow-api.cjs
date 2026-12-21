@@ -212,6 +212,12 @@ function rosterRole(row) {
   return ROLE_BY_NAME[String(row?.specRoleName ?? '').trim().toLowerCase()] ?? ROLE_BY_ID[row?.specRoleId] ?? null;
 }
 
+// Average item level of the equipped gear, as GoW last read it from the armory.
+function itemLevel(row) {
+  const value = Math.round(Number(row?.averageItemLevelEquipped ?? row?.averageItemLevel));
+  return Number.isInteger(value) && value > 0 && value < 1000 ? value : null;
+}
+
 function normalizeRoster(json) {
   const list = unwrap(json, ROSTER_KEYS, 'roster gilda');
   if (list.length > MAX_ROSTER) throw new Error(`Roster GoW troppo grande (massimo ${MAX_ROSTER} personaggi).`);
@@ -227,6 +233,7 @@ function normalizeRoster(json) {
     members.push({
       name,
       role: rosterRole(row),
+      itemLevel: itemLevel(row),
       className: String(row?.className ?? '').slice(0, 30),
       rank: String(row?.guildRankText ?? '').slice(0, 40),
     });

@@ -122,28 +122,42 @@
       throw new Error('Formato roster GoW non valido.');
     }
     const state = JSON.parse(JSON.stringify(original));
-    const report = { changed: false, newMembers: 0, confirmedMembers: 0, unchanged: 0, skippedInvalid: 0 };
+    const report = { changed: false, newMembers: 0, confirmedMembers: 0, itemLevels: 0, unchanged: 0, skippedInvalid: 0 };
     const index = memberIndex(state.members);
     for (const character of rosterData.members) {
       const name = cleanName(character?.name);
       if (!name || name.length > 60) { report.skippedInvalid++; continue; }
       const role = ROLES.includes(character.role) ? character.role : 'DPS';
+      const itemLevel = Number.isInteger(character.itemLevel) && character.itemLevel > 0 && character.itemLevel < 1000 ? character.itemLevel : null;
       const known = index.get(keyOf(name));
       if (!known) {
-        state.members.push({ name, role, offSpec: null, fixed: false, priority: 0 });
+        const member = { name, role, offSpec: null, fixed: false, priority: 0 };
+        if (itemLevel) member.itemLevel = itemLevel;
+        state.members.push(member);
         index.set(keyOf(name), name);
         report.newMembers++;
         report.changed = true;
         continue;
       }
       const member = state.members.find(item => item.name === known);
-      if (!member || !member.provisional) { report.unchanged++; continue; }
-      member.role = role;
-      if (member.offSpec === role) member.offSpec = null;
-      if (role === 'DPS') member.fixed = false;
-      delete member.provisional;
-      report.confirmedMembers++;
-      report.changed = true;
+      if (!member) { report.unchanged++; continue; }
+      let touched = false;
+      // Item level is GoW data, not an officer decision: always kept current.
+      if (itemLevel && member.itemLevel !== itemLevel) {
+        member.itemLevel = itemLevel;
+        report.itemLevels++;
+        touched = true;
+      }
+      if (member.provisional) {
+        member.role = role;
+        if (member.offSpec === role) member.offSpec = null;
+        if (role === 'DPS') member.fixed = false;
+        delete member.provisional;
+        report.confirmedMembers++;
+        touched = true;
+      }
+      if (touched) report.changed = true;
+      else report.unchanged++;
     }
     return { state, report };
   }

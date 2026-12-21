@@ -10,3 +10,8 @@ contextBridge.exposeInMainWorld('warCouncilGoW',{
     return ()=>ipcRenderer.removeListener('warcouncil:gow-update',handler);
   }
 });
+contextBridge.exposeInMainWorld('warCouncilSession',{
+  load:()=>ipcRenderer.invoke('warcouncil:session-load'),
+  save:data=>ipcRenderer.invoke('warcouncil:session-save',data),
+  clear:()=>ipcRenderer.invoke('warcouncil:session-clear')
+});

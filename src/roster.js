@@ -3,8 +3,6 @@
 
 const engine = window.WarCouncilSelection;
 const memberManager = window.WarCouncilMembers;
-// The key is unchanged since v0.1 so older local data keeps loading.
-const storageKey = 'warcouncil-rosters-v1';
 const RAID_SIZES = [10, 20, 40];
 const roleNames = { TANK: 'Tank', HEALER: 'Healer', DPS: 'DPS' };
 const fold = name => String(name).toLocaleLowerCase('it');
@@ -24,6 +22,8 @@ function normalizeMembers(raw) {
     const aliases = Array.isArray(member.aliases) ? member.aliases.filter(alias => typeof alias === 'string' && alias.trim()).slice(-10) : [];
     if (aliases.length) normalized.aliases = aliases;
     if (member.provisional) normalized.provisional = true;
+    const itemLevel = Number(member.itemLevel);
+    if (Number.isInteger(itemLevel) && itemLevel > 0 && itemLevel < 1000) normalized.itemLevel = itemLevel;
     return normalized;
   });
 }
@@ -31,9 +31,8 @@ function normalizeRaids(raw) {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : {};
 }
 
-let stored;
-try { stored = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { stored = {}; }
-const state = { members: normalizeMembers(stored.members), raids: normalizeRaids(stored.raids) };
+// Supabase is the only archive: the app starts empty and cloud-ui.js loads the data.
+const state = { members: [], raids: {} };
 
 // A raid that was only looked at (no availability, no roster, default format) is not data.
 function isBlankRaid(raid) {
@@ -46,16 +45,18 @@ function persistable() {
   return copy;
 }
 
-let activeStorageKey = storageKey;
 let saveHandler = null;
+let offlineWarned = false;
 // origin: 'user' for officer edits, 'auto' for calendar imports (lets cloud sync resolve races).
 function save(origin = 'user') {
-  try {
-    localStorage.setItem(activeStorageKey, JSON.stringify(persistable()));
-  } catch (error) {
-    notify('Impossibile salvare i dati su questo PC: ' + error.message, 'error');
+  if (saveHandler) {
+    saveHandler(origin);
+    return;
   }
-  if (saveHandler) saveHandler(origin);
+  if (!offlineWarned) {
+    offlineWarned = true;
+    notify('Non sei connesso a Supabase: le modifiche non vengono salvate. Accedi dalla voce Supabase nella barra laterale.', 'error');
+  }
 }
 
 // ---------- DOM helpers ----------
@@ -251,6 +252,7 @@ function memberRow(member) {
   const name = el('span', 'member-name', member.name);
   name.title = member.aliases?.length ? member.name + ' (in precedenza: ' + member.aliases.join(', ') + ')' : member.name;
   identity.append(monogram(member.name), name);
+  if (member.itemLevel) identity.append(itemLevelBadge(member));
   if (member.provisional) {
     const badge = el('button', 'provisional-badge', 'DA VERIFICARE');
     badge.type = 'button';
@@ -483,12 +485,19 @@ function renderAvailability(raid) {
   availability.replaceChildren(...blocks);
 }
 
+function itemLevelBadge(member) {
+  const badge = el('span', 'ilvl-badge', 'ilvl ' + member.itemLevel);
+  badge.title = 'Item level medio equipaggiato (da Guilds of WoW)';
+  return badge;
+}
+
 function roleEntry(member, { reserve, raid, role, full }) {
   const attended = raid.completed && raid.attended.includes(member.name);
   const row = el('div', 'role-entry' + (reserve ? ' reserve' : '') + (attended ? ' is-attended' : ''));
   const name = el('span', 'role-entry-name', member.name);
   name.title = member.name;
   row.append(monogram(member.name), name);
+  if (member.itemLevel) row.append(itemLevelBadge(member));
   if (role !== member.role) row.append(el('span', 'offspec-badge', 'OFF SPEC'));
   if (member.fixed && role !== 'DPS' && role === member.role) {
     const star = el('span', 'entry-meta entry-star', '★');
@@ -723,12 +732,11 @@ window.WarCouncilStore = {
     save('auto');
     renderActive();
   },
-  replace(next, storage = storageKey) {
+  replace(next) {
     if (!validSnapshot(next)) throw new Error('Dati di gilda non validi.');
     state.members = normalizeMembers(next.members);
     state.raids = normalizeRaids(next.raids);
-    activeStorageKey = storage;
-    localStorage.setItem(activeStorageKey, JSON.stringify(persistable()));
+    offlineWarned = false;
     renderActive();
   },
   selectDate(day) {

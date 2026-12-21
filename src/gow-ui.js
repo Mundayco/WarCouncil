@@ -42,7 +42,7 @@
   function importCalendar() {
     if (!latest) return;
     if (!isCloudReady()) {
-      say('Eventi GoW pronti. Accedi a Supabase e scegli «Usa dati cloud» per importarli.');
+      say('Eventi GoW pronti: verranno importati appena sei connesso a Supabase.');
       sidebar('In attesa del cloud', 'pending');
       return;
     }
@@ -82,7 +82,8 @@
       const parts = [];
       if (report.newMembers) parts.push(report.newMembers + (report.newMembers === 1 ? ' nuovo personaggio' : ' nuovi personaggi'));
       if (report.confirmedMembers) parts.push(report.confirmedMembers + ' «da verificare» aggiornati con il ruolo GoW');
-      ui?.notify(`Roster GoW (livello ${latestRoster.level}): ${parts.join(', ')}.`, 'info');
+      // Item level changes alone are routine: applied silently.
+      if (parts.length) ui?.notify(`Roster GoW (livello ${latestRoster.level}): ${parts.join(', ')}.`, 'info');
     } catch (error) {
       say('Importazione roster non riuscita: ' + (error.message || 'formato API inatteso.'), true);
       sidebar('Errore importazione', 'error');

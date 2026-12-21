@@ -1,4 +1,4 @@
-# WarCouncil v0.10.0
+# WarCouncil v0.11.0
 
 Gestionale desktop (Electron) dei roster raid per una gilda di WoW Forever: disponibilità, composizione per ruolo, rotazione dei DPS a punti, presenze e storico. Gli eventi e gli RSVP arrivano da **Guilds of WoW**, e il roster si può condividere fra gli Officer tramite **Supabase**.
 
@@ -50,7 +50,7 @@ Dalla sidebar apri **Guilds of WoW**, incolla una **API Key standard** e scegli 
 - Gli orari con fuso (UTC) vengono convertiti nella data locale: un raid alle 00:30 italiane non finisce nel giorno prima.
 - Nomi con maiuscole diverse o con il realm (`Nome-Realm`) vengono associati al personaggio esistente.
 - I raid confermati o conclusi non vengono mai modificati. Se più eventi cadono nella stessa data, vengono ignorati. Una bozza resta valida se cambia solo un RSVP che non tocca i disponibili.
-- L'importazione avviene solo con l'archivio Supabase attivo («Usa dati cloud»). Se due Officer importano nello stesso momento, chi arriva secondo ricarica il cloud e ripete l'importazione da solo, senza conflitti da risolvere a mano.
+- L'importazione avviene solo con l'archivio Supabase collegato. Se due Officer importano nello stesso momento, chi arriva secondo ricarica il cloud e ripete l'importazione da solo, senza conflitti da risolvere a mano.
 
 API usate (Bearer token): `GET https://api.guildsofwow.com/roster/list`, `GET https://api.guildsofwow.com/event/list` e `GET https://api.guildsofwow.com/event/detail/{refId}`.
 
@@ -59,15 +59,12 @@ API usate (Bearer token): `GET https://api.guildsofwow.com/roster/list`, `GET ht
 Un unico archivio condiviso (snapshot JSON con revisione) protetto da Supabase Auth e Row Level Security. Il progetto WarCouncil è già preconfigurato nel client; le impostazioni tecniche sono nella sezione a scomparsa della finestra **Supabase**.
 
 1. L'account Officer va creato in Supabase → Authentication → Users. Il responsabile autorizza gli altri Officer dall'app, indicando la loro email.
-2. Accedi dalla sidebar → **Supabase**. Poi scegli **Usa dati cloud** oppure **Importa dati locali**: niente viene importato automaticamente.
+2. Supabase è l'unico archivio: non esiste una modalità locale. Accedi una volta dalla sidebar → **Supabase**; l'app ricorda l'accesso e a ogni avvio si ricollega da sola. Se la sessione scade (o premi **Esci**) la finestra di accesso si apre all'avvio.
 3. Le modifiche si salvano da sole. Ogni salvataggio controlla la revisione (RPC `warcouncil_save_snapshot`), quindi le modifiche concorrenti non si sovrascrivono: in caso di conflitto su modifiche manuali usa **Rileggi cloud**, e la tua copia finisce in un backup locale.
-4. Nel client vanno solo URL e publishable key, **mai** la `service_role` o la secret key. La password non viene salvata.
+4. Le modifiche non ancora inviate (connessione assente, app chiusa) restano sul PC e vengono reinviate al prossimo accesso. Se nel frattempo un altro Officer ha salvato, finiscono in un backup locale e si usa la versione cloud.
+5. Nel client vanno solo URL e publishable key, **mai** la `service_role` o la secret key. La password non viene salvata: si conserva solo il refresh token di Supabase, cifrato con `safeStorage` in `supabase-session.json` nella cartella dati dell'app.
 
 Migrazioni in `supabase/migrations/` (già applicate al progetto WarCouncil). La seconda presuppone un solo utente Auth esistente: su un progetto nuovo crea prima l'account del responsabile.
-
-## Dati locali
-
-Senza cloud i dati restano nel `localStorage` dell'app, con la chiave `warcouncil-rosters-v1` (compatibile con tutte le versioni precedenti). **Azzera dati locali** (sidebar) elimina solo roster, cache cloud, bozze pendenti e backup locali. Non tocca il database remoto, la configurazione Supabase né la chiave GoW. Con il cloud attivo il reset è bloccato: prima bisogna uscire.
 
 ## Struttura del codice
 
@@ -80,8 +77,15 @@ Senza cloud i dati restano nel `localStorage` dell'app, con la chiave `warcounci
 | `src/member-management.js` | Rinomina (con alias) e rimozione dei membri, rispettando lo storico |
 | `src/cloud-api.js`, `src/cloud-ui.js` | Client REST Supabase e sincronizzazione con concorrenza ottimistica |
 | `src/roster.js` | Stato, persistenza e rendering delle tre viste |
-| `src/gow-ui.js`, `src/local-reset.js` | Finestra GoW, reset dei dati locali |
+| `src/gow-ui.js` | Finestra GoW e importazione |
+| `src/session-store.cjs` | Accesso Supabase ricordato (token cifrato con `safeStorage`) |
 | `test/` | Test `node:test`: logica pura e coerenza fra HTML e script |
+
+## Novità v0.11.0
+
+- **Solo Supabase:** rimossi la modalità locale, «Importa dati locali», «Ripristina bozza locale» e «Azzera dati locali». Dopo l'accesso l'archivio cloud si apre subito.
+- **Accesso ricordato:** non serve più ricollegarsi a ogni avvio; il refresh token viene salvato cifrato e la sessione si riprende da sola.
+- **Item level:** l'ilvl medio equipaggiato letto da Guilds of WoW compare accanto al nome nella pagina Membri e nel roster del raid; si aggiorna a ogni lettura del roster, anche per i membri già verificati.
 
 ## Novità v0.10.0
 

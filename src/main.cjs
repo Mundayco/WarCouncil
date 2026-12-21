@@ -1,6 +1,7 @@
 const path = require('node:path');
 const { app, BrowserWindow, Menu, session, dialog, ipcMain } = require('electron');
 const { installGoWBridge } = require('./gow-bridge.cjs');
+const { installSessionStore } = require('./session-store.cjs');
 let gowBridge;
 
 function createWindow() {
@@ -34,6 +35,7 @@ function openWindow() {
 }
 
 app.whenReady().then(() => {
+  installSessionStore({ app, ipcMain });
   gowBridge = installGoWBridge({ app, ipcMain, getWindow: () => BrowserWindow.getAllWindows()[0] });
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
