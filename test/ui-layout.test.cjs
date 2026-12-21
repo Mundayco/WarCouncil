@@ -74,3 +74,10 @@ test('la pagina carica solo script esistenti e la versione è coerente', () => {
   }
   assert.match(html, new RegExp(`v${pkg.version.replace(/\./g, '\\.')}<`));
 });
+test('i colori di classe ufficiali Blizzard hanno la precedenza su quelli di GoW', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/roster.js'), 'utf8');
+  assert.match(source, /CLASS_COLORS\[String\(member\.className[^\]]*\] \|\| member\.classColor/);
+  for (const [cls, hex] of [['warrior', '#c69b6d'], ['shaman', '#0070dd'], ['mage', '#3fc7eb'], ['warlock', '#8788ee'], ['priest', '#ffffff']]) {
+    assert.match(source, new RegExp("'" + cls + "': '" + hex + "'"));
+  }
+});

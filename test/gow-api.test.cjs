@@ -116,3 +116,10 @@ test('GoW roster: item level equipaggiato arrotondato, assente se non valido',()
   ]}});
   assert.deepEqual(out.members.map(m=>m.itemLevel),[61,55,null,null]);
 });
+test('GoW roster: classe e colore di classe validati',()=>{
+  const out=normalizeRoster({success:true,data:{roster:[
+    {name:'A',level:60,specRoleId:3,className:'Druid',classColor:'#FF7C0A'},
+    {name:'B',level:60,specRoleId:3,className:'Mage',classColor:'red;background:url(x)'}
+  ]}});
+  assert.deepEqual(out.members.map(m=>[m.className,m.classColor]),[['Druid','#ff7c0a'],['Mage',null]]);
+});

@@ -104,3 +104,19 @@ test('roster GoW: l’item level si aggiorna anche per i membri verificati, senz
   // A missing item level never erases the known one.
   assert.equal(mergeRoster(state, roster(null)).state.members[0].itemLevel, 61);
 });
+
+test('roster GoW: classe e colore si aggiornano per tutti, i colori non validi vengono scartati', () => {
+  const { mergeRoster } = require('../src/calendar-import.js');
+  const start = { members: [{ name: 'Tank', role: 'TANK', offSpec: null, fixed: true, priority: 2 }], raids: {} };
+  const roster = { version: 1, level: 60, total: 2, members: [
+    { name: 'Tank', role: 'DPS', className: 'Warrior', classColor: '#C69B6D' },
+    { name: 'Nuovo', role: 'DPS', className: 'Mage', classColor: 'javascript:alert(1)' },
+  ] };
+  const { state, report } = mergeRoster(start, roster);
+  assert.equal(report.changed, true);
+  assert.deepEqual(state.members[0], { ...start.members[0], className: 'Warrior', classColor: '#c69b6d' });
+  const nuovo = state.members.find(m => m.name === 'Nuovo');
+  assert.equal(nuovo.className, 'Mage');
+  assert.equal(nuovo.classColor, undefined);
+  assert.equal(mergeRoster(state, roster).report.changed, false);
+});

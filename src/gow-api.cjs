@@ -234,7 +234,8 @@ function normalizeRoster(json) {
       name,
       role: rosterRole(row),
       itemLevel: itemLevel(row),
-      className: String(row?.className ?? '').slice(0, 30),
+      className: String(row?.className ?? '').trim().slice(0, 30),
+      classColor: /^#[0-9a-f]{6}$/i.test(String(row?.classColor ?? '')) ? String(row.classColor).toLowerCase() : null,
       rank: String(row?.guildRankText ?? '').slice(0, 40),
     });
   }

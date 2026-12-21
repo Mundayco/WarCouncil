@@ -24,6 +24,8 @@ function normalizeMembers(raw) {
     if (member.provisional) normalized.provisional = true;
     const itemLevel = Number(member.itemLevel);
     if (Number.isInteger(itemLevel) && itemLevel > 0 && itemLevel < 1000) normalized.itemLevel = itemLevel;
+    if (typeof member.className === 'string' && member.className.trim()) normalized.className = member.className.trim().slice(0, 30);
+    if (typeof member.classColor === 'string' && /^#[0-9a-f]{6}$/i.test(member.classColor)) normalized.classColor = member.classColor.toLowerCase();
     return normalized;
   });
 }
@@ -69,6 +71,22 @@ function el(tag, className = '', content = null) {
   if (content !== null) node.textContent = content;
   return node;
 }
+// Official Blizzard class colours (RAID_CLASS_COLORS). They always win: GoW sends older
+// or custom shades (e.g. a gold Warrior), kept only for classes missing from this table.
+const CLASS_COLORS = {
+  'warrior': '#c69b6d', 'paladin': '#f48cba', 'hunter': '#aad372', 'rogue': '#fff468', 'priest': '#ffffff',
+  'shaman': '#0070dd', 'mage': '#3fc7eb', 'warlock': '#8788ee', 'druid': '#ff7c0a', 'death knight': '#c41e3a',
+  'monk': '#00ff98', 'demon hunter': '#a330c9', 'evoker': '#33937f',
+};
+// Tints a player card with the character's class colour (CSS custom property --class).
+function paintClass(node, member) {
+  const color = CLASS_COLORS[String(member.className || '').trim().toLowerCase()] || member.classColor;
+  if (!color) return node;
+  node.classList.add('has-class');
+  node.style.setProperty('--class', color);
+  return node;
+}
+
 function monogram(name) {
   const node = el('span', 'monogram', name.slice(0, 1).toLocaleUpperCase('it'));
   node.setAttribute('aria-hidden', 'true');
@@ -247,12 +265,19 @@ function renderMemberStats() {
 }
 
 function memberRow(member) {
-  const row = el('div', 'member-row');
+  const row = paintClass(el('div', 'member-row'), member);
   const identity = el('div', 'member-identity');
   const name = el('span', 'member-name', member.name);
   name.title = member.aliases?.length ? member.name + ' (in precedenza: ' + member.aliases.join(', ') + ')' : member.name;
-  identity.append(monogram(member.name), name);
-  if (member.itemLevel) identity.append(itemLevelBadge(member));
+  const nameBlock = el('div', 'member-name-block');
+  nameBlock.append(name);
+  if (member.className || member.itemLevel) {
+    const meta = el('span', 'member-meta');
+    if (member.className) meta.append(el('span', 'member-class', member.className));
+    if (member.itemLevel) meta.append(itemLevelBadge(member));
+    nameBlock.append(meta);
+  }
+  identity.append(monogram(member.name), nameBlock);
   if (member.provisional) {
     const badge = el('button', 'provisional-badge', 'DA VERIFICARE');
     badge.type = 'button';
@@ -416,7 +441,7 @@ function checkbox(name, checked, disabled, onChange, note = '', extra = null) {
   input.disabled = disabled;
   input.setAttribute('aria-label', name + (note ? ' - ' + note : ''));
   input.addEventListener('change', () => { onChange(input.checked); save(); renderRaid(); });
-  label.append(input, el('span', '', name));
+  label.append(input, el('span', 'choice-name', name));
   if (extra) label.append(extra);
   if (note) label.append(el('small', '', note));
   return label;
@@ -474,11 +499,11 @@ function renderAvailability(raid) {
       const answer = rsvp(member);
       const badge = answer === 2 ? el('span', 'rsvp', 'FORSE') : null;
       const note = [member.fixed ? 'Titolare' : '', member.offSpec ? 'Off ' + roleNames[member.offSpec] : ''].filter(Boolean).join(' · ');
-      block.append(checkbox(member.name, available.has(member.name), locked, checked => {
+      block.append(paintClass(checkbox(member.name, available.has(member.name), locked, checked => {
         if (checked && !raid.available.includes(member.name)) raid.available.push(member.name);
         if (!checked) raid.available = raid.available.filter(name => name !== member.name);
         resetDraft(raid);
-      }, note, badge));
+      }, note, badge), member));
     }
     return block;
   });
@@ -493,9 +518,9 @@ function itemLevelBadge(member) {
 
 function roleEntry(member, { reserve, raid, role, full }) {
   const attended = raid.completed && raid.attended.includes(member.name);
-  const row = el('div', 'role-entry' + (reserve ? ' reserve' : '') + (attended ? ' is-attended' : ''));
+  const row = paintClass(el('div', 'role-entry' + (reserve ? ' reserve' : '') + (attended ? ' is-attended' : '')), member);
   const name = el('span', 'role-entry-name', member.name);
-  name.title = member.name;
+  name.title = member.className ? member.name + ' · ' + member.className : member.name;
   row.append(monogram(member.name), name);
   if (member.itemLevel) row.append(itemLevelBadge(member));
   if (role !== member.role) row.append(el('span', 'offspec-badge', 'OFF SPEC'));
@@ -609,10 +634,10 @@ function renderAttendance(raid) {
     engine.ROLES.indexOf(engine.assignedRole(a, raid)) - engine.ROLES.indexOf(engine.assignedRole(b, raid)) || a.name.localeCompare(b.name, 'it'));
   attendanceList.replaceChildren(...ordered.filter(member => !raid.completed || attended.has(member.name)).map(member => {
     const role = selected.has(member.name) ? engine.assignedRole(member, raid) : member.role;
-    return checkbox(member.name, attended.has(member.name), raid.completed, checked => {
+    return paintClass(checkbox(member.name, attended.has(member.name), raid.completed, checked => {
       if (checked && !raid.attended.includes(member.name)) raid.attended.push(member.name);
       if (!checked) raid.attended = raid.attended.filter(name => name !== member.name);
-    }, roleNames[role] + (selected.has(member.name) ? '' : ' · riserva'));
+    }, roleNames[role] + (selected.has(member.name) ? '' : ' · riserva')), member);
   }));
 }
 

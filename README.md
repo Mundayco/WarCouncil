@@ -1,4 +1,4 @@
-# WarCouncil v0.11.0
+# WarCouncil v0.12.0
 
 Gestionale desktop (Electron) dei roster raid per una gilda di WoW Forever: disponibilità, composizione per ruolo, rotazione dei DPS a punti, presenze e storico. Gli eventi e gli RSVP arrivano da **Guilds of WoW**, e il roster si può condividere fra gli Officer tramite **Supabase**.
 
@@ -80,6 +80,11 @@ Migrazioni in `supabase/migrations/` (già applicate al progetto WarCouncil). La
 | `src/gow-ui.js` | Finestra GoW e importazione |
 | `src/session-store.cjs` | Accesso Supabase ricordato (token cifrato con `safeStorage`) |
 | `test/` | Test `node:test`: logica pura e coerenza fra HTML e script |
+
+## Novità v0.12.0
+
+- **Tema Orda:** nuova grafica in nero caldo, cuoio, bronzo e rosso Orda; angoli squadrati e superfici piatte, titoli in Palatino, icone disegnate al posto dei simboli Unicode.
+- **Card per classe:** le card dei giocatori (roster, disponibilità, presenze, membri) sono colorate con i colori di classe ufficiali Blizzard; il colore inviato da GoW si usa solo per classi sconosciute. Classe e colore arrivano dal roster GoW.
 
 ## Novità v0.11.0
 

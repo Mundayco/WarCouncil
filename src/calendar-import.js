@@ -129,10 +129,15 @@
       if (!name || name.length > 60) { report.skippedInvalid++; continue; }
       const role = ROLES.includes(character.role) ? character.role : 'DPS';
       const itemLevel = Number.isInteger(character.itemLevel) && character.itemLevel > 0 && character.itemLevel < 1000 ? character.itemLevel : null;
+      const className = typeof character.className === 'string' ? character.className.trim().slice(0, 30) : '';
+      const classColor = typeof character.classColor === 'string' && /^#[0-9a-f]{6}$/i.test(character.classColor)
+        ? character.classColor.toLowerCase() : null;
       const known = index.get(keyOf(name));
       if (!known) {
         const member = { name, role, offSpec: null, fixed: false, priority: 0 };
         if (itemLevel) member.itemLevel = itemLevel;
+        if (className) member.className = className;
+        if (classColor) member.classColor = classColor;
         state.members.push(member);
         index.set(keyOf(name), name);
         report.newMembers++;
@@ -148,6 +153,9 @@
         report.itemLevels++;
         touched = true;
       }
+      // Same for the class, used to colour the player cards.
+      if (className && member.className !== className) { member.className = className; touched = true; }
+      if (classColor && member.classColor !== classColor) { member.classColor = classColor; touched = true; }
       if (member.provisional) {
         member.role = role;
         if (member.offSpec === role) member.offSpec = null;
