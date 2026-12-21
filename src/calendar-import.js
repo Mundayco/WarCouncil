@@ -108,5 +108,45 @@
     return { state, report };
   }
 
-  return { mergeCalendar, sizeFromTitle };
+  const ROLES = ['TANK', 'HEALER', 'DPS'];
+  const MAX_ROSTER = 1000;
+
+  // Adds max-level GoW guild characters. Officer decisions win: a member already
+  // reviewed (not provisional) keeps role, off spec and priority untouched. A
+  // provisional member (created from an RSVP) takes the role GoW reports.
+  function mergeRoster(original, rosterData) {
+    if (!original || !Array.isArray(original.members) || !original.raids || typeof original.raids !== 'object' || Array.isArray(original.raids)) {
+      throw new Error('Archivio roster non valido.');
+    }
+    if (!rosterData || rosterData.version !== 1 || !Array.isArray(rosterData.members) || rosterData.members.length > MAX_ROSTER) {
+      throw new Error('Formato roster GoW non valido.');
+    }
+    const state = JSON.parse(JSON.stringify(original));
+    const report = { changed: false, newMembers: 0, confirmedMembers: 0, unchanged: 0, skippedInvalid: 0 };
+    const index = memberIndex(state.members);
+    for (const character of rosterData.members) {
+      const name = cleanName(character?.name);
+      if (!name || name.length > 60) { report.skippedInvalid++; continue; }
+      const role = ROLES.includes(character.role) ? character.role : 'DPS';
+      const known = index.get(keyOf(name));
+      if (!known) {
+        state.members.push({ name, role, offSpec: null, fixed: false, priority: 0 });
+        index.set(keyOf(name), name);
+        report.newMembers++;
+        report.changed = true;
+        continue;
+      }
+      const member = state.members.find(item => item.name === known);
+      if (!member || !member.provisional) { report.unchanged++; continue; }
+      member.role = role;
+      if (member.offSpec === role) member.offSpec = null;
+      if (role === 'DPS') member.fixed = false;
+      delete member.provisional;
+      report.confirmedMembers++;
+      report.changed = true;
+    }
+    return { state, report };
+  }
+
+  return { mergeCalendar, mergeRoster, sizeFromTitle };
 });

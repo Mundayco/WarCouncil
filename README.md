@@ -1,4 +1,4 @@
-# WarCouncil v0.9.0
+# WarCouncil v0.10.0
 
 Gestionale desktop (Electron) dei roster raid per una gilda di WoW Forever: disponibilità, composizione per ruolo, rotazione dei DPS a punti, presenze e storico. Gli eventi e gli RSVP arrivano da **Guilds of WoW**, e il roster si può condividere fra gli Officer tramite **Supabase**.
 
@@ -45,13 +45,14 @@ Elenca tutti i raid (bozze, confermati e conclusi) con roster, presenze effettiv
 Dalla sidebar apri **Guilds of WoW**, incolla una **API Key standard** e scegli **Collega API**. La chiave viene cifrata dal sistema operativo (`safeStorage`) sul PC e non arriva mai a Supabase né al repository.
 
 - La sincronizzazione parte all'avvio e poi ogni 15 minuti; puoi anche usare **Sincronizza ora** (al massimo una volta al minuto).
+- Il **roster della gilda** viene letto alla prima sincronizzazione e poi al massimo una volta all'ora (una sola richiesta). I personaggi di livello 60 vengono aggiunti con il ruolo della spec attiva su GoW (Tank, Healer, altrimenti DPS). I membri già verificati non vengono toccati; quelli «Da verificare» prendono il ruolo indicato da GoW. Chi lascia la gilda non viene rimosso in automatico.
 - Ogni ciclo legge la lista eventi e fino a 4 dettagli, con 12 s fra una richiesta e l'altra, per rispettare il limite di 6 richieste al minuto del tier più basso. Dopo un HTTP 429 l'app aspetta quanto indicato da `Retry-After`, e comunque almeno 90 s.
 - Gli orari con fuso (UTC) vengono convertiti nella data locale: un raid alle 00:30 italiane non finisce nel giorno prima.
 - Nomi con maiuscole diverse o con il realm (`Nome-Realm`) vengono associati al personaggio esistente.
 - I raid confermati o conclusi non vengono mai modificati. Se più eventi cadono nella stessa data, vengono ignorati. Una bozza resta valida se cambia solo un RSVP che non tocca i disponibili.
 - L'importazione avviene solo con l'archivio Supabase attivo («Usa dati cloud»). Se due Officer importano nello stesso momento, chi arriva secondo ricarica il cloud e ripete l'importazione da solo, senza conflitti da risolvere a mano.
 
-API usate (Bearer token): `GET https://api.guildsofwow.com/event/list` e `GET https://api.guildsofwow.com/event/detail/{refId}`.
+API usate (Bearer token): `GET https://api.guildsofwow.com/roster/list`, `GET https://api.guildsofwow.com/event/list` e `GET https://api.guildsofwow.com/event/detail/{refId}`.
 
 ## Supabase (Officer)
 
@@ -81,6 +82,10 @@ Senza cloud i dati restano nel `localStorage` dell'app, con la chiave `warcounci
 | `src/roster.js` | Stato, persistenza e rendering delle tre viste |
 | `src/gow-ui.js`, `src/local-reset.js` | Finestra GoW, reset dei dati locali |
 | `test/` | Test `node:test`: logica pura e coerenza fra HTML e script |
+
+## Novità v0.10.0
+
+- **Roster da Guilds of WoW:** tutti i personaggi di livello 60 della gilda vengono importati da `GET /roster/list` con il ruolo della spec attiva (una richiesta, al massimo una volta all'ora). I membri già verificati restano invariati; quelli «Da verificare» prendono il ruolo GoW.
 
 ## Novità v0.9.0
 

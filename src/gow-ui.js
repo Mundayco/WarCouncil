@@ -14,6 +14,8 @@
 
   let latest = null;
   let lastSignature = null;
+  let latestRoster = null;
+  let lastRosterSignature = null;
   let configured = false;
   let updatedAt = null;
   const timeFormat = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -28,6 +30,7 @@
   }
   function showUpdated() {
     $('gow-updated').textContent = updatedAt ? 'Ultima lettura: ' + timeFormat.format(new Date(updatedAt)) +
+      (latestRoster ? ` · ${latestRoster.members.length} personaggi di livello ${latestRoster.level} su ${latestRoster.total} in gilda` : '') +
       (latest ? ` · ${latest.loadedEvents} di ${latest.availableEvents} eventi futuri letti in questo ciclo` : '') : '';
   }
   const isCloudReady = () => !$('cloud-active').hidden;
@@ -66,10 +69,35 @@
     }
   }
 
+  function importRoster() {
+    if (!latestRoster || !isCloudReady()) return;
+    const signature = JSON.stringify(latestRoster);
+    if (signature === lastRosterSignature) return;
+    try {
+      const merged = engine.mergeRoster(store.snapshot(), latestRoster);
+      lastRosterSignature = signature;
+      const report = merged.report;
+      if (!report.changed) return;
+      store.applyCalendarSnapshot(merged.state);
+      const parts = [];
+      if (report.newMembers) parts.push(report.newMembers + (report.newMembers === 1 ? ' nuovo personaggio' : ' nuovi personaggi'));
+      if (report.confirmedMembers) parts.push(report.confirmedMembers + ' «da verificare» aggiornati con il ruolo GoW');
+      ui?.notify(`Roster GoW (livello ${latestRoster.level}): ${parts.join(', ')}.`, 'info');
+    } catch (error) {
+      say('Importazione roster non riuscita: ' + (error.message || 'formato API inatteso.'), true);
+      sidebar('Errore importazione', 'error');
+    }
+  }
+
   function updateStatus(data) {
     if (!data) return;
     configured = !!data.configured;
     if (data.updatedAt) updatedAt = data.updatedAt;
+    // The roster goes first, so RSVPs land on characters that already have their GoW role.
+    if (data.roster) {
+      latestRoster = data.roster;
+      importRoster();
+    }
     if (data.busy) {
       say('Lettura degli eventi in corso (richieste scaglionate per rispettare i limiti API)…');
       sidebar('Sincronizzazione…', 'busy');
@@ -122,6 +150,11 @@
   $('gow-sync').addEventListener('click', async () => {
     try { await runSync(); } catch (error) { say(error.message || 'Sincronizzazione GoW non riuscita.', true); }
   });
-  window.addEventListener('warcouncil:cloud-ready', () => { lastSignature = null; importCalendar(); });
+  window.addEventListener('warcouncil:cloud-ready', () => {
+    lastSignature = null;
+    lastRosterSignature = null;
+    importRoster();
+    importCalendar();
+  });
   bridge.status().then(updateStatus).catch(error => say(error.message, true));
 })();

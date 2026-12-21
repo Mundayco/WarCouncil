@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {fetchCalendar,normalizeDetail,eventDate}=require('../src/gow-api.cjs');
+const {fetchCalendar,fetchRoster,normalizeRoster,normalizeDetail,eventDate}=require('../src/gow-api.cjs');
 const json=data=>({ok:true,status:200,json:async()=>data});
 test('GoW: lista ufficiale e dettaglio presenze',async()=>{
   const urls=[];
@@ -87,4 +87,23 @@ test('GoW: il realm viene rimosso dal nome del personaggio', () => {
 test('GoW: chiave rifiutata (401) restituisce un messaggio chiaro', async () => {
   const fetcher = async () => ({ ok: false, status: 401, headers: { get: () => null } });
   await assert.rejects(() => fetchCalendar('key_for_test_1234', { fetcher, requestIntervalMs: 0 }), /non valida/);
+});
+test('GoW roster: solo livello 60, ruolo dalla spec, una sola richiesta',async()=>{
+  const urls=[];
+  const fetcher=async url=>{urls.push(url);return json({success:true,data:{roster:[
+    {name:'Moirainê Sedai',level:60,specRoleId:2,specRoleName:'Healer',className:'Druid',guildRankText:'Guild Master'},
+    {name:'Grosso',level:60,specRoleId:1,specRoleName:'Tank',className:'Warrior'},
+    {name:'Lama',level:60,specRoleId:3,specRoleName:'Damage',className:'Rogue'},
+    {name:'Senzanome',level:60,specRoleId:1},
+    {name:'Alt-Realm',level:60,specRoleId:3},
+    {name:'Piccolo',level:42,specRoleId:1,specRoleName:'Tank'}
+  ]}})};
+  const out=await fetchRoster('key_for_test_1234',{fetcher});
+  assert.deepEqual(urls,['https://api.guildsofwow.com/roster/list']);
+  assert.equal(out.total,6);
+  assert.deepEqual(out.members.map(m=>[m.name,m.role]),[['Alt','DPS'],['Grosso','TANK'],['Lama','DPS'],['Moirainê Sedai','HEALER'],['Senzanome','TANK']]);
+});
+test('GoW roster: struttura ignota non importa nulla',()=>{
+  assert.throws(()=>normalizeRoster({success:true,data:{unexpected:1}}),/non riconosciuta/);
+  assert.throws(()=>normalizeRoster({success:true,data:{roster:[{foo:1}]}}),/non riconosciuto/);
 });

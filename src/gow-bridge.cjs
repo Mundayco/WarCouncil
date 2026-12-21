@@ -4,10 +4,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { safeStorage } = require('electron');
-const { fetchCalendar, localDate } = require('./gow-api.cjs');
+const { fetchCalendar, fetchRoster, localDate } = require('./gow-api.cjs');
 
 const AUTO_SYNC_MS = 15 * 60 * 1000;
 const MIN_SYNC_GAP_MS = 60 * 1000;
+// The guild roster changes rarely: one extra request at most once an hour.
+const ROSTER_REFRESH_MS = 60 * 60 * 1000;
+const REQUEST_GAP_MS = 12000;
 
 function installGoWBridge({ app, ipcMain, getWindow }) {
   const configPath = path.join(app.getPath('userData'), 'guilds-of-wow.json');
@@ -19,6 +22,8 @@ function installGoWBridge({ app, ipcMain, getWindow }) {
   let nextAllowedAt = 0;
   let offset = 0;
   let updatedAt = null;
+  let roster = null;
+  let rosterAt = 0;
 
   try {
     if (safeStorage.isEncryptionAvailable()) {
@@ -29,7 +34,7 @@ function installGoWBridge({ app, ipcMain, getWindow }) {
 
   const waitSeconds = () => Math.max(0, Math.ceil((Math.max(nextAllowedAt, lastAttempt + MIN_SYNC_GAP_MS) - Date.now()) / 1000));
   const status = () => ({
-    configured: !!key, busy, calendar: latest, error, updatedAt,
+    configured: !!key, busy, calendar: latest, roster, error, updatedAt,
     retryAfterSeconds: Math.max(0, Math.ceil((nextAllowedAt - Date.now()) / 1000)),
   });
   function send(message) {
@@ -47,6 +52,12 @@ function installGoWBridge({ app, ipcMain, getWindow }) {
     lastAttempt = Date.now();
     send(status());
     try {
+      if (!roster || Date.now() - rosterAt >= ROSTER_REFRESH_MS) {
+        roster = await fetchRoster(key);
+        rosterAt = Date.now();
+        send(status());
+        await new Promise(resolve => setTimeout(resolve, REQUEST_GAP_MS));
+      }
       const data = await fetchCalendar(key, { offset, today: localDate() });
       offset += data.loadedEvents;
       latest = data;
@@ -68,6 +79,8 @@ function installGoWBridge({ app, ipcMain, getWindow }) {
     if (!safeStorage.isEncryptionAvailable()) throw new Error('Protezione credenziali del sistema non disponibile: impossibile salvare la chiave in sicurezza.');
     key = apiKey.trim();
     latest = null;
+    roster = null;
+    rosterAt = 0;
     error = null;
     offset = 0;
     lastAttempt = 0;

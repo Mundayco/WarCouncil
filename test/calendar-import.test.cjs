@@ -69,3 +69,25 @@ test('il formato del nuovo raid si deduce dal titolo', () => {
   const result = mergeCalendar(baseState(), data([event('2026-12-21', '1', [], 'Onyxia 40')]), '2026-12-20');
   assert.equal(result.state.raids['2026-12-21'].size, 40);
 });
+
+test('roster GoW: aggiunge i nuovi, aggiorna i provvisori, non tocca i membri già verificati', () => {
+  const { mergeRoster } = require('../src/calendar-import.js');
+  const start = { members: [
+    { name: 'Tank', role: 'TANK', offSpec: 'DPS', fixed: true, priority: 3 },
+    { name: 'healz', role: 'DPS', offSpec: 'HEALER', fixed: false, priority: 0, provisional: true },
+  ], raids: {} };
+  const roster = { version: 1, level: 60, total: 4, members: [
+    { name: 'TANK', role: 'DPS' }, { name: 'Healz', role: 'HEALER' }, { name: 'Nuovo', role: 'TANK' }, { name: 'Boh', role: null },
+  ] };
+  const { state, report } = mergeRoster(start, roster);
+  assert.deepEqual(report, { changed: true, newMembers: 2, confirmedMembers: 1, unchanged: 1, skippedInvalid: 0 });
+  assert.deepEqual(state.members.find(m => m.name === 'Tank'), start.members[0]);
+  const healz = state.members.find(m => m.name === 'healz');
+  assert.equal(healz.role, 'HEALER');
+  assert.equal(healz.offSpec, null);
+  assert.equal(healz.provisional, undefined);
+  assert.equal(state.members.find(m => m.name === 'Nuovo').role, 'TANK');
+  assert.equal(state.members.find(m => m.name === 'Boh').role, 'DPS');
+  assert.equal(mergeRoster(state, roster).report.changed, false);
+  assert.throws(() => mergeRoster(start, { version: 2, members: [] }), /non valido/);
+});

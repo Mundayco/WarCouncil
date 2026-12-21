@@ -201,4 +201,45 @@ async function fetchCalendar(apiKey, {
   return { version: 1, events: normalized, availableEvents: events.length, loadedEvents: normalized.length };
 }
 
-module.exports = { fetchCalendar, normalizeDetail, eventDate, eventStart, eventId, unwrap, memberName, localDate, STATUS, MAX_INVITES };
+// The guild roster: one request returns every character GoW knows for the guild.
+const MAX_LEVEL = 60;
+const MAX_ROSTER = 1000;
+const ROSTER_KEYS = ['roster', 'characters', 'members', 'items', 'data', 'result', 'results', 'value'];
+const ROLE_BY_ID = { 1: 'TANK', 2: 'HEALER', 3: 'DPS' };
+const ROLE_BY_NAME = { tank: 'TANK', healer: 'HEALER', damage: 'DPS', dps: 'DPS' };
+
+function rosterRole(row) {
+  return ROLE_BY_NAME[String(row?.specRoleName ?? '').trim().toLowerCase()] ?? ROLE_BY_ID[row?.specRoleId] ?? null;
+}
+
+function normalizeRoster(json) {
+  const list = unwrap(json, ROSTER_KEYS, 'roster gilda');
+  if (list.length > MAX_ROSTER) throw new Error(`Roster GoW troppo grande (massimo ${MAX_ROSTER} personaggi).`);
+  const members = [];
+  const seen = new Set();
+  for (const row of list) {
+    const name = memberName(row);
+    const level = Number(row?.level);
+    if (!name || level !== MAX_LEVEL) continue;
+    const key = name.toLocaleLowerCase('it');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    members.push({
+      name,
+      role: rosterRole(row),
+      className: String(row?.className ?? '').slice(0, 30),
+      rank: String(row?.guildRankText ?? '').slice(0, 40),
+    });
+  }
+  if (list.length && !members.length && list.every(row => !memberName(row))) {
+    throw new Error('Roster GoW non riconosciuto: nessun membro è stato aggiornato.');
+  }
+  members.sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  return { version: 1, level: MAX_LEVEL, total: list.length, members };
+}
+
+async function fetchRoster(apiKey, { fetcher = fetch } = {}) {
+  return normalizeRoster(await request('/roster/list', apiKey, fetcher));
+}
+
+module.exports = { fetchCalendar, fetchRoster, normalizeRoster, normalizeDetail, eventDate, eventStart, eventId, unwrap, memberName, localDate, STATUS, MAX_INVITES };
