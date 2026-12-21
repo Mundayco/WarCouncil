@@ -40,7 +40,49 @@
   }
 
   function attendanceCount(raids, name) {
-    return Object.values(raids).filter(raid => raid.completed && Array.isArray(raid.attended) && raid.attended.includes(name)).length;
+    return Object.values(raids || {}).filter(raid => raid.completed && Array.isArray(raid.attended) && raid.attended.includes(name)).length;
+  }
+
+  // Date (archive key, YYYY-MM-DD) of the last completed raid the character attended; '' if never.
+  function lastRaidDate(raids, name) {
+    let last = '';
+    for (const [day, raid] of Object.entries(raids || {})) {
+      if (raid && raid.completed && Array.isArray(raid.attended) && raid.attended.includes(name) && day > last) last = day;
+    }
+    return last;
+  }
+
+  const classKey = member => typeof member.className === 'string' && member.className.trim() ? member.className.trim().toLowerCase() : null;
+
+  // DPS order without roster context: points, then whoever raided longest ago
+  // (never raided first), then fewer raids overall, then name. Used for reserves and the leaderboard.
+  function compareDps(a, b, raids) {
+    return b.priority - a.priority ||
+      lastRaidDate(raids, a.name).localeCompare(lastRaidDate(raids, b.name)) ||
+      attendanceCount(raids, a.name) - attendanceCount(raids, b.name) ||
+      a.name.localeCompare(b.name, 'it');
+  }
+
+  // Fills the DPS slots one at a time. Points always decide first; with equal points
+  // the class less represented in the roster so far wins (support players included),
+  // then the usual rotation order. Characters without a known class never count as duplicates.
+  function pickDps(candidates, slots, raids, alreadySelected) {
+    const classCounts = new Map();
+    const addClass = member => {
+      const key = classKey(member);
+      if (key) classCounts.set(key, (classCounts.get(key) || 0) + 1);
+    };
+    alreadySelected.forEach(addClass);
+    const sameClass = member => classCounts.get(classKey(member)) || 0;
+    const pool = [...candidates];
+    const picked = [];
+    while (picked.length < slots && pool.length) {
+      pool.sort((a, b) => b.priority - a.priority || sameClass(a) - sameClass(b) || compareDps(a, b, raids));
+      const next = pool.shift();
+      picked.push(next);
+      addClass(next);
+    }
+    return picked;
   }
 
   function rankedMain(a, b) {
@@ -127,9 +169,9 @@
         .sort((a, b) => (a.role === role ? 0 : 1) - (b.role === role ? 0 : 1) || rankedMain(a, b))
         .map(member => member.name));
     }
-    const dps = members.filter(member => member.role === 'DPS' && available.has(member.name) && !support.has(member.name))
-      .sort((a, b) => b.priority - a.priority || attendanceCount(raids, a.name) - attendanceCount(raids, b.name) || a.name.localeCompare(b.name, 'it'))
-      .slice(0, targets.DPS);
+    const supportMembers = members.filter(member => support.has(member.name));
+    const dps = pickDps(members.filter(member => member.role === 'DPS' && available.has(member.name) && !support.has(member.name)),
+      targets.DPS, raids, supportMembers);
     for (const member of dps) { selected.push(member.name); assignedRoles[member.name] = 'DPS'; }
     const counts = countByRole(selected, members, assignedRoles);
     const missing = Object.fromEntries(ROLES.map(role => [role, targets[role] - counts[role]]));
@@ -172,5 +214,6 @@
     return changes;
   }
 
-  return { ROLES, FORMATS, compositionFor, validComposition, countByRole, assignedRole, propose, validRoster, scoreCompletedRaid };
+  return { ROLES, FORMATS, compositionFor, validComposition, countByRole, assignedRole, propose, validRoster, scoreCompletedRaid,
+    lastRaidDate, compareDps };
 });

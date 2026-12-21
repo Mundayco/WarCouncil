@@ -155,6 +155,12 @@ const memberWithName = name => state.members.find(member => member.name === name
 function attendanceCount(name) {
   return Object.values(state.raids).filter(raid => raid.completed && Array.isArray(raid.attended) && raid.attended.includes(name)).length;
 }
+const shortDateFormat = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
+// "12 dic" for the last completed raid attended, or "mai" if the character has never raided.
+function lastRaidLabel(name) {
+  const day = engine.lastRaidDate(state.raids, name);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? shortDateFormat.format(asDate(day)) : 'mai';
+}
 function raidStatus(raid) {
   if (raid.completed) return { key: 'completed', label: 'Concluso' };
   if (raid.confirmed) return { key: 'confirmed', label: 'Confermato' };
@@ -417,16 +423,18 @@ function removeGuildMember(name) {
 
 function renderLeaderboard() {
   const dps = state.members.filter(member => member.role === 'DPS')
-    .map(member => ({ member, raids: attendanceCount(member.name) }))
-    .sort((a, b) => b.member.priority - a.member.priority || a.raids - b.raids || a.member.name.localeCompare(b.member.name, 'it'));
+    .sort((a, b) => engine.compareDps(a, b, state.raids))
+    .map(member => ({ member, raids: attendanceCount(member.name) }));
   if (dps.length === 0) {
     leaderboard.replaceChildren(el('div', 'empty-history', 'Non ci sono ancora DPS registrati.'));
     return;
   }
   leaderboard.replaceChildren(...dps.map(({ member, raids }, index) => {
     const row = el('div', 'leaderboard-row');
-    row.append(el('span', 'leaderboard-position', '#' + (index + 1)), el('span', 'leaderboard-name', member.name),
-      el('span', 'leaderboard-participation', raids + ' raid'), el('span', 'leaderboard-score', member.priority + ' pt'));
+    const who = el('div', 'leaderboard-who');
+    who.append(el('span', 'leaderboard-name', member.name),
+      el('span', 'leaderboard-participation', raids + ' raid · ultimo: ' + lastRaidLabel(member.name)));
+    row.append(el('span', 'leaderboard-position', '#' + (index + 1)), who, el('span', 'leaderboard-score', member.priority + ' pt'));
     return row;
   }));
 }
@@ -530,7 +538,7 @@ function roleEntry(member, { reserve, raid, role, full }) {
     row.append(star);
   } else if (role === 'DPS') {
     const points = el('span', 'entry-meta', member.priority + ' pt');
-    points.title = 'Punteggio di priorità';
+    points.title = 'Punteggio di priorità · ultimo raid: ' + lastRaidLabel(member.name);
     row.append(points);
   }
   if (!raid.confirmed && !raid.completed && raid.proposed) {
@@ -570,7 +578,8 @@ function renderRoleCards(raid, composition, valid) {
       .filter(member => member && engine.assignedRole(member, raid) === role);
     const reserves = state.members.filter(member => available.has(member.name) && !selectedSet.has(member.name) &&
       (member.role === role || (role !== 'DPS' && member.offSpec === role)))
-      .sort((a, b) => (a.role === role ? 0 : 1) - (b.role === role ? 0 : 1) || b.priority - a.priority || a.name.localeCompare(b.name, 'it'));
+      .sort((a, b) => role === 'DPS' ? engine.compareDps(a, b, state.raids)
+        : (a.role === role ? 0 : 1) - (b.role === role ? 0 : 1) || b.priority - a.priority || a.name.localeCompare(b.name, 'it'));
     const counter = $('#count-' + role.toLowerCase());
     counter.textContent = counts[role] + ' / ' + (cap || '—');
     counter.classList.toggle('full', !!cap && counts[role] >= cap);

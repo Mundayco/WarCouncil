@@ -354,11 +354,12 @@ h1 { margin: 2px 0 0; color: #f3dfbd; font: 700 30px/1.1 var(--display); text-sh
 .member-priority-panel { overflow: hidden; position: sticky; top: 16px; }
 .priority-explanation { font-size: 12px; line-height: 1.5; margin: 0; padding: 10px 16px; }
 .leaderboard { display: grid; gap: 0; padding: 0 0 6px; max-height: calc(100vh - 300px); overflow-y: auto; }
-.leaderboard-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 52px; gap: 8px; align-items: center; border-top: 1px solid #261c16; padding: 8px 16px; }
+.leaderboard-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 52px; gap: 8px; align-items: center; border-top: 1px solid #261c16; padding: 8px 16px; }
 .leaderboard-position { color: #7d6a56; font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; }
 .leaderboard-row:nth-child(-n+3) .leaderboard-position { color: var(--red-bright); }
 .leaderboard-name { font-weight: 700; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.leaderboard-participation { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.leaderboard-who { display: grid; gap: 1px; min-width: 0; }
+.leaderboard-participation { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .leaderboard-score { color: #f0cf9b; font-size: 13px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .empty-history { color: var(--text-2); padding: 20px; border: 1px dashed #4a3829; border-radius: var(--radius); font-size: 12.5px; }
 

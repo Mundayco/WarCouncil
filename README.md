@@ -1,4 +1,4 @@
-# WarCouncil v0.12.0
+# WarCouncil v0.13.0
 
 Gestionale desktop (Electron) dei roster raid per una gilda di WoW Forever: disponibilità, composizione per ruolo, rotazione dei DPS a punti, presenze e storico. Gli eventi e gli RSVP arrivano da **Guilds of WoW**, e il roster si può condividere fra gli Officer tramite **Supabase**.
 
@@ -19,7 +19,7 @@ npm run check    # controllo sintassi di tutti i sorgenti
 1. **Prossimi raid** elenca i raid futuri (importati da GoW o creati a mano) e quelli confermati ma non ancora conclusi. Clicca un raid per aprirlo, oppure scegli una data nel campo **Data del raid**.
 2. Scegli il **formato** (10/20/40). Per il raid da 40 la composizione va indicata a mano e la somma deve essere 40. Per gli eventi GoW il formato si ricava dal titolo (es. "Onyxia 40"); in mancanza vale 20.
 3. Nella scheda **Disponibilità** spunta chi c'è. Gli eventi GoW la compilano in automatico: è disponibile solo chi ha risposto «Attending», mentre chi ha risposto «Tentative» compare con il badge FORSE.
-4. **Genera roster**: prima i Tank e gli Healer di main spec (i titolari fissi prima, in ordine di precedenza), poi le Off Spec solo se mancano; i DPS vengono scelti per punti decrescenti, poi per meno presenze, poi per nome. Con **+ Aggiungi** e **− Rimuovi** puoi correggere la proposta rispettando i posti di ogni ruolo.
+4. **Genera roster**: prima i Tank e gli Healer di main spec (i titolari fissi prima, in ordine di precedenza), poi le Off Spec solo se mancano; i DPS vengono scelti uno alla volta per punti decrescenti; a parità di punti entra prima la classe meno presente nel roster (contando anche Tank e Healer già scelti), poi chi ha raidato meno di recente (chi non ha mai raidato per primo), poi chi ha meno presenze totali, poi il nome. Le riserve DPS e la classifica «Priorità DPS» seguono lo stesso ordine, senza il criterio di classe, e mostrano la data dell'ultimo raid. Con **+ Aggiungi** e **− Rimuovi** puoi correggere la proposta rispettando i posti di ogni ruolo.
 5. **Conferma roster** quando la composizione è valida. Dopo il raid spunta le **presenze effettive** e **concludi il raid**: i punti DPS vengono aggiornati una sola volta.
 
 | Formato | Tank | Healer | DPS |
@@ -80,6 +80,10 @@ Migrazioni in `supabase/migrations/` (già applicate al progetto WarCouncil). La
 | `src/gow-ui.js` | Finestra GoW e importazione |
 | `src/session-store.cjs` | Accesso Supabase ricordato (token cifrato con `safeStorage`) |
 | `test/` | Test `node:test`: logica pura e coerenza fra HTML e script |
+
+## Novità v0.13.0
+
+- **Algoritmo DPS:** i punti restano il primo criterio; a parità di punti entra la classe meno presente nel roster (contando anche Tank e Healer), poi chi ha raidato meno di recente (chi non ha mai raidato per primo). Riserve DPS e classifica seguono lo stesso ordine; la classifica mostra raid totali e data dell'ultimo raid.
 
 ## Novità v0.12.0
 
